@@ -39,7 +39,7 @@ Flags go after the subcommand (each subcommand gets its own `flag.FlagSet` in `m
 - `graph.go`: `Next`/`Paths` (k shortest routes; `common` flag controls whether `commonTransitions` are followed), `Compare` (diff that canonicalises raw JSON so key order and element reordering are ignored), `Mermaid`.
 - `source.go`: `IndexSource` maps Java/Kotlin class names to `file:line`; `Machine.Attach` sets `Action.Src`.
 
-**Format semantics that are easy to get wrong** (from README, enforced in parse/check and tests): `transitions` use `source`; `commonTransitions` use `sourceList` and apply only to listed states; a transition with no source is an error and applies to nothing; `guard`/`guards` are read by name only; "status mismatch" compares `dossierStatus` with `ChangeDossierStatus*` actions and `productStatus` with `ChangeProductDossierStatus*`.
+**Format semantics that are easy to get wrong** (enforced in parse/check and tests): `transitions` use `source`; `commonTransitions` use `sourceList` and apply only to listed states; a transition with no source is an error and applies to nothing; `guard`/`guards` are read by name only; "status mismatch" compares `dossierStatus` with `ChangeDossierStatus*` actions and `productStatus` with `ChangeProductDossierStatus*`.
 
 **`main.go`** — subcommand dispatch and `serve()`. Accepts only loopback or 192.168.0.0/16 listen addresses (`local()` in `server.go`; `0.0.0.0` and hostnames other than `localhost` are refused); without paths it starts empty and the page asks for a file.
 

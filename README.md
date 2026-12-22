@@ -48,8 +48,7 @@ Layouts run in background workers, so the page never freezes; a newer view cance
 - `transitions` use `source`; `commonTransitions` use `sourceList` and apply only to the states listed.
 - A transition without a source is reported as an error and applied to nothing.
 - `guard` / `guards` are supported by name, but were not in the samples this was built from. Check them with `fsmx fields`.
-- The simulator applies `SetContextMapAction`, `StartChildAction` and the `Change…Status` actions as written in the JSON. It does not run Java code or evaluate guards. Order assumed: exit actions, transition actions, entry actions.
-- "Status mismatch" compares `dossierStatus` with `ChangeDossierStatus*`, and `productStatus` with `ChangeProductDossierStatus*`.
+- The simulator applies the actions as written in the JSON. It does not run Java code or evaluate guards. Order assumed: exit actions, transition actions, entry actions.
 
 ## Build
 
