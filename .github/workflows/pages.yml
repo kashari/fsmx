@@ -1,0 +1,79 @@
+# Tests fsmx, builds the hosted version with TinyGo and publishes it on GitHub Pages.
+# Pull requests run every check but do not publish.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TINYGO_VERSION: 0.45.0
+  TINYGO_SHA256: f34269122b1dc0982f80d6a95483cffeecdb661f49e81b4307729dd7a33e96ce
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install TinyGo
+        run: |
+          curl -fsSLo tinygo.deb "https://github.com/tinygo-org/tinygo/releases/download/v${TINYGO_VERSION}/tinygo_${TINYGO_VERSION}_amd64.deb"
+          echo "${TINYGO_SHA256}  tinygo.deb" | sha256sum -c -
+          sudo dpkg -i tinygo.deb
+          tinygo version
+
+      - name: Go tests
+        run: |
+          go vet ./...
+          GOOS=wasip1 GOARCH=wasm go vet ./cmd/fsmx-wasm
+          go test ./...
+
+      - name: Build the site
+        run: build/site.sh
+
+      - name: Same answers as the local server
+        run: |
+          go build -trimpath -o fsmx .
+          node build/conformance.mjs ./fsmx site/fsmx.wasm
+
+      - name: Browser test
+        run: |
+          OUT="$RUNNER_TEMP/site-test" TAGS=fsmxpanic build/site.sh
+          CHROME="$(command -v google-chrome)" node build/browser-test.mjs "$RUNNER_TEMP/site-test"
+
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
+        with:
+          path: site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,53 @@
+{
+  "version": 7,
+  "deprecated": false,
+  "id": "EXAMPLE_ACCOUNT_OPENING",
+  "states": [
+    {"type": "SimpleState", "id": "INIT"},
+    {"type": "SimpleState", "id": "IDENTITY_START", "bulletName": "IDENTITY"},
+    {"type": "ActionState", "id": "IDENTITY_DOCUMENT_CHECK", "entryActions": [{"type": "CheckDocumentAction", "provider": "PRIMARY"}]},
+    {"type": "SimpleState", "id": "IDENTITY_MANUAL_REVIEW", "bulletName": "REVIEW", "dossierStatus": "SUSPENDED"},
+    {"type": "SimpleState", "id": "IDENTITY_CONFIRMED"},
+    {"type": "SimpleState", "id": "CONTACT_EMAIL_ENTRY", "bulletName": "CONTACT"},
+    {"type": "ActionState", "id": "CONTACT_EMAIL_OTP_SEND", "entryActions": [{"type": "SendOtpAction", "channel": "EMAIL"}]},
+    {"type": "SimpleState", "id": "CONTACT_EMAIL_OTP_WAIT", "bulletName": "CONTACT_OTP"},
+    {"type": "ActionState", "id": "RISK_SCORE_CHECK", "entryActions": [{"type": "ScoreCustomerAction"}]},
+    {"type": "SimpleState", "id": "RISK_MANUAL_REVIEW", "bulletName": "REVIEW"},
+    {"type": "ActionState", "id": "RISK_JOINER_LINK", "entryActions": [{"type": "StartChildAction", "productId": "EXAMPLE_JOINER", "delegateControl": false, "dossierRelationType": "JOINT"}]},
+    {"type": "SimpleState", "id": "RISK_JOINER_WAIT"},
+    {"type": "ActionState", "id": "CONTRACT_GENERATE", "entryActions": [{"type": "GenerateContractAction", "template": "STANDARD"}]},
+    {"type": "SimpleState", "id": "CONTRACT_SIGN_WAIT", "bulletName": "SIGN"},
+    {"type": "SimpleState", "id": "CONTRACT_LOCK_ROUTER"},
+    {"type": "ActionState", "id": "ACCOUNT_OPENED", "productStatus": "ACTIVE", "dossierStatus": "COMPLETED", "entryActions": [{"type": "ChangeDossierStatusV2Action", "status": "COMPLETED"}, {"type": "ChangeProductDossierStatusAction", "status": "ACTIVE"}]},
+    {"type": "ActionState", "id": "APPLICATION_KO", "productStatus": "REFUSED", "dossierStatus": "COMPLETED_IN_ERROR", "entryActions": [{"type": "ChangeDossierStatusV2Action", "status": "COMPLETED"}]},
+    {"type": "SimpleState", "id": "WITHDRAWN", "dossierStatus": "WITHDRAWN"}
+  ],
+  "transitions": [
+    {"type": "ExternalTransition", "source": "INIT", "target": "IDENTITY_START", "event": "BEGIN"},
+    {"type": "ExternalTransition", "source": "IDENTITY_START", "target": "IDENTITY_DOCUMENT_CHECK", "event": "DOCUMENT_SENT", "actions": [{"type": "SetContextMapAction", "variables": {"DOCUMENT_ATTEMPTS": "1"}}]},
+    {"type": "ExternalTransition", "source": "IDENTITY_DOCUMENT_CHECK", "target": "IDENTITY_CONFIRMED", "event": "OK"},
+    {"type": "ExternalTransition", "source": "IDENTITY_DOCUMENT_CHECK", "target": "IDENTITY_MANUAL_REVIEW", "event": "UNCLEAR"},
+    {"type": "ExternalTransition", "source": "IDENTITY_MANUAL_REVIEW", "target": "IDENTITY_CONFIRMED", "event": "APPROVED"},
+    {"type": "ExternalTransition", "source": "IDENTITY_CONFIRMED", "target": "CONTACT_EMAIL_ENTRY", "event": "NEXT"},
+    {"type": "ExternalTransition", "source": "CONTACT_EMAIL_ENTRY", "target": "CONTACT_EMAIL_OTP_SEND", "event": "EMAIL_SENT"},
+    {"type": "ExternalTransition", "source": "CONTACT_EMAIL_OTP_SEND", "target": "CONTACT_EMAIL_OTP_WAIT", "event": "OK"},
+    {"type": "ExternalTransition", "source": "CONTACT_EMAIL_OTP_WAIT", "target": "CONTACT_EMAIL_OTP_SEND", "event": "RESEND"},
+    {"type": "ExternalTransition", "source": "CONTACT_EMAIL_OTP_WAIT", "target": "RISK_SCORE_CHECK", "event": "OTP_OK", "actions": [{"type": "SetContextMapAction", "variables": {"EMAIL_VERIFIED": "true"}}]},
+    {"type": "ExternalTransition", "source": "RISK_SCORE_CHECK", "target": "CONTRACT_GENERATE", "event": "OK"},
+    {"type": "ExternalTransition", "source": "RISK_SCORE_CHECK", "target": "RISK_MANUAL_REVIEW", "event": "REFER"},
+    {"type": "ExternalTransition", "source": "RISK_SCORE_CHECK", "target": "RISK_JOINER_LINK", "event": "JOINER_FOUND", "actions": [{"type": "SetContextMapAction", "variables": {"JOINER_ROUTER": "CONTRACT_LOCK_ROUTER", "JOINER_TO_HANDLE": "1"}}, {"type": "EraseControlOwnerAction"}]},
+    {"type": "ExternalTransition", "source": "RISK_MANUAL_REVIEW", "target": "CONTRACT_GENERATE", "event": "APPROVED"},
+    {"type": "ExternalTransition", "source": "RISK_JOINER_LINK", "target": "RISK_JOINER_WAIT", "event": "OK"},
+    {"type": "ExternalTransition", "source": "RISK_JOINER_WAIT", "target": "CONTRACT_GENERATE", "event": "CHILD_COMPLETED"},
+    {"type": "ExternalTransition", "source": "CONTRACT_LOCK_ROUTER", "target": "CONTRACT_GENERATE", "event": "UNLOCKED"},
+    {"type": "ExternalTransition", "source": "CONTRACT_GENERATE", "target": "CONTRACT_SIGN_WAIT", "event": "OK"},
+    {"type": "ExternalTransition", "source": "CONTRACT_SIGN_WAIT", "target": "ACCOUNT_OPENED", "event": "SIGNED", "actions": [{"type": "ArchiveContractAction"}, {"type": "NotifyCustomerAction", "template": "WELCOME"}]}
+  ],
+  "commonTransitions": [
+    {"sourceList": ["IDENTITY_DOCUMENT_CHECK", "RISK_SCORE_CHECK", "RISK_JOINER_LINK"], "target": "APPLICATION_KO", "event": "KO"},
+    {"sourceList": ["IDENTITY_MANUAL_REVIEW", "RISK_MANUAL_REVIEW"], "target": "APPLICATION_KO", "event": "REJECTED", "actions": [{"type": "NotifyCustomerAction", "template": "REFUSED"}]},
+    {"sourceList": ["IDENTITY_START", "CONTACT_EMAIL_ENTRY", "CONTACT_EMAIL_OTP_WAIT", "CONTRACT_SIGN_WAIT"], "target": "WITHDRAWN", "event": "WITHDRAW"}
+  ],
+  "initialState": "INIT",
+  "endStates": ["ACCOUNT_OPENED", "APPLICATION_KO", "WITHDRAWN"]
+}

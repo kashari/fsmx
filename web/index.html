@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>fsmx</title><link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#151311,#f3efe9);--soft:light-dark(#5f5952,#b3aba1);--line:light-dark(#cdc7bf,#3d3833);--hover:light-dark(#f3f0ec,#2d2925);--brick:light-dark(#b8301a,#ff8a70);--bricktint:light-dark(#fbe6e1,#43211a);--blue:light-dark(#1f56a8,#8fbcff);--bluetint:light-dark(#e2ebf9,#1c2e49);--pick:light-dark(#ffd84a,#7a5f00);--edge:light-dark(#7b746c,#8d857b);
+--sans:"Schibsted Grotesk",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--sans);display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{min-height:36px;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:0 12px;cursor:pointer;white-space:nowrap}
+button:hover,select:hover{background:var(--hover)}
+button.main{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+input,textarea{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:0 10px;min-height:36px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+@media(pointer:coarse){button,select,input{min-height:44px}input,select,textarea{font-size:16px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--panel);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 16px}
+h1{font-size:17px;line-height:1.2;margin:0;font-weight:700;overflow-wrap:anywhere}
+#mach{max-width:100%;margin:2px 0 4px;min-height:30px;font-size:13px}#meta{font-size:13px;color:var(--soft)}
+.id{flex:1 1 210px}.row{display:flex;gap:6px;align-items:center}.seg{display:flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:6px 0 0 6px;margin:0}.seg button:last-child{border-radius:0 6px 6px 0}
+main{display:grid;grid-template-columns:290px minmax(0,1fr) 350px;min-height:0;position:relative}
+#side,#insp{background:var(--panel);min-height:0;display:flex;flex-direction:column}
+#side{border-right:1px solid var(--line)}#insp{border-left:1px solid var(--line);overflow:auto;padding:16px;display:block}
+#side .top{padding:12px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+#list{overflow:auto;flex:1;padding:6px}
+#list h2{font-size:13px;margin:12px 8px 4px;color:var(--soft);font-weight:500}
+.it{display:block;width:100%;height:auto;min-height:34px;text-align:left;border:0;background:none;padding:6px 8px;white-space:normal;font:13px/1.35 var(--mono);overflow-wrap:anywhere}
+.it small{display:block;font:13px/1.35 var(--sans);color:var(--soft)}
+.it.on{background:var(--pick)}.it.on small{color:inherit}.bad{color:var(--brick)}
+#stage{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr)}
+#bar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px}
+#bar label{display:flex;gap:6px;align-items:center}#bar input[type=text]{width:190px;font:13px var(--mono)}#bar input[type=checkbox]{min-height:0;width:17px;height:17px;accent-color:var(--ink)}
+#cv{position:relative;overflow:hidden;touch-action:none;cursor:grab}#cv.drag{cursor:grabbing}
+#svg{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+#msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;pointer-events:none;font-size:16px;color:var(--soft)}
+#zoom{position:absolute;right:12px;top:12px;display:grid;gap:4px}#zoom button{width:40px;padding:0;font-size:17px}
+#mini{position:absolute;left:12px;bottom:12px;width:170px;height:110px;background:var(--panel);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+#note{position:absolute;right:12px;bottom:12px;max-width:min(420px,60%);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px}#note:empty{display:none}
+#insp h2{font:600 16px/1.35 var(--mono);margin:0 0 4px;overflow-wrap:anywhere}
+#insp h3{font-size:14px;margin:18px 0 4px}#insp p{margin:4px 0}#insp .it{border-bottom:1px solid var(--line);border-radius:0;padding-inline:4px}
+#insp ol{margin:4px 0;padding-left:24px;font:13px/1.5 var(--mono);overflow-wrap:anywhere}#insp ol small{display:block;font-size:13px;color:var(--soft)}
+#insp pre{font:13px/1.45 var(--mono);background:var(--hover);padding:10px;border-radius:6px;overflow:auto;max-height:340px;margin:6px 0}
+#insp summary{cursor:pointer;font-weight:700;font-size:14px;margin-top:18px;min-height:28px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:6px 0;font-size:13px}.kv dt{color:var(--soft)}.kv dd{margin:0;font-family:var(--mono);overflow-wrap:anywhere}#insp .say{font-size:15px;line-height:1.5;overflow-wrap:anywhere}#insp a{color:var(--blue)}.muted{color:var(--soft)}#insp code{font:13px var(--mono);overflow-wrap:anywhere}#x{display:none;float:right}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);width:min(680px,calc(100vw - 24px));max-height:88vh;padding:22px;overflow:auto}
+dialog::backdrop{background:#0008}dialog h2{margin:0 0 6px;font-size:22px;line-height:1.15}dialog p{margin:6px 0 12px}
+dialog textarea{width:100%;height:170px;padding:10px;font:13px var(--mono)}
+#drop{border:2px dashed var(--line);border-radius:8px;padding:22px;text-align:center;margin-bottom:12px}
+#map table{width:100%;border-collapse:collapse;font-size:14px}#map td,#map th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}#map td:first-child{font:13px var(--mono);overflow-wrap:anywhere}.map{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:6px 12px;align-items:center;font-size:14px}.map select{width:100%}.map h3{grid-column:1/-1;margin:10px 0 0;font-size:15px}
+.end{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:16px}#err{color:var(--brick);white-space:pre-wrap;overflow-wrap:anywhere}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:6px;z-index:9;max-width:90vw}
+#menu{display:none}
+@media(max-width:1080px){main{grid-template-columns:260px minmax(0,1fr)}#insp{position:absolute;right:0;bottom:0;left:260px;height:42%;border-left:0;border-top:2px solid var(--ink);display:none;z-index:2}#insp.open{display:block}#x{display:block}}
+@media(max-width:800px){#menu{display:block}main{grid-template-columns:minmax(0,1fr)}#side{position:absolute;inset:0 auto 0 0;width:min(320px,88vw);z-index:3;display:none;box-shadow:0 0 30px #0005}#side.open{display:flex}#insp{left:0}#mini{display:none}header{padding:8px 12px}.id{flex-basis:50%}}
+@media(max-width:480px){.seg button{padding:0 9px}#bar input[type=text]{width:135px}}
+/* graph */
+#svg text{font-family:var(--mono);font-size:13px;fill:var(--ink)}
+.n{cursor:pointer}.n rect{fill:var(--panel);stroke:var(--ink);stroke-width:1.2}#svg .n .sub{font-size:12px;fill:var(--soft)}
+.n.action rect{fill:var(--bluetint);stroke:var(--blue)}.n.init rect{fill:var(--ink)}#svg .n.init text{fill:var(--panel)}
+.n.end .o{fill:none}.n.fail rect{fill:var(--bricktint);stroke:var(--brick)}.n.fail .o,.n.end .o{fill:none;stroke-width:1}
+.n.miss rect{stroke-dasharray:4 3;stroke:var(--brick)}
+.n.grp rect{fill:var(--panel);stroke-width:2}.n.sel rect.b{fill:var(--pick);stroke:var(--ink);stroke-width:3}#svg .n.sel text,#svg .n.chg text{fill:var(--ink)}
+.box rect{fill:light-dark(#00000009,#ffffff0b);stroke:var(--line)}#svg .box text{font:600 13px var(--sans);cursor:pointer}
+.e path{fill:none;stroke:var(--edge);stroke-width:1.4}.e path.hit{stroke:transparent;stroke-width:14}.e{cursor:pointer}
+#svg .e text{font-size:12px;fill:var(--soft);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.e.common path.l{stroke-dasharray:5 4}.e:hover path.l,.e.sel path.l{stroke:var(--ink);stroke-width:2.6}#svg .e:hover text,#svg .e.sel text{fill:var(--ink)}
+.dim{opacity:.3}
+.add rect.b{stroke:var(--blue)!important;stroke-width:3}.del rect.b{stroke:var(--brick)!important;stroke-width:2.5;stroke-dasharray:6 4}.chg rect.b{fill:var(--pick)!important}
+.e.past path.l{stroke-width:4;stroke:var(--pick)}.e.add path.l{stroke:var(--blue);stroke-width:2.6}.e.del path.l{stroke:var(--brick);stroke-width:2.2;stroke-dasharray:6 4}.e.chg path.l{stroke-width:3;stroke:light-dark(#a87f00,#ffd84a)}
+</style>
+<header>
+  <button id="menu">States</button>
+  <div class="id"><h1 id="name">State machine explorer</h1><select id="mach" aria-label="Open configuration" hidden></select><div id="meta">Loading the example…</div></div>
+  <div class="seg" id="views" role="group" aria-label="View"><button data-v="focus">Focus</button><button data-v="all">Overview</button><button data-v="path">Path</button><button data-v="sim">Simulate</button><button data-v="diff">Compare</button></div>
+  <div class="row"><button id="exp">Export</button><button id="fields">Fields</button><button class="main" id="open">Open JSON</button></div>
+</header>
+<main>
+  <aside id="side"><div class="top"><input id="q" type="search" placeholder="Search states, events, variables" aria-label="Search states, events, actions, guards"><div class="row" id="tabs"><button data-t="states">States</button><button data-t="checks">Checks</button><button data-t="diff" hidden>Changes</button></div></div><div id="list"></div></aside>
+  <section id="stage"><div id="bar"></div>
+    <div id="cv"><svg id="svg" role="img" aria-label="State machine graph"></svg><div id="msg">Loading layout engine…</div>
+      <div id="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="zf" aria-label="Fit graph" title="Fit (F)">⤢</button></div>
+      <svg id="mini" aria-hidden="true"></svg><div id="note"></div></div></section>
+  <aside id="insp"></aside>
+</main>
+<dialog id="dOpen"><h2 id="dT">Open a configuration</h2><p>Files go only to fsmx on this computer. Nothing is sent to the internet.</p>
+  <div id="loaded"></div><div id="drop"><button class="main" id="pick">Choose a file</button><p class="muted">or drop one anywhere on this page</p><input type="file" id="file" accept=".json,application/json,text/plain" multiple hidden></div>
+  <textarea id="paste" aria-label="Paste JSON" placeholder="…or paste the JSON here"></textarea><p id="err"></p>
+  <div class="end"><button data-close>Cancel</button><button class="main" id="load">Load pasted JSON</button></div></dialog>
+<dialog id="dMap"><h2>Fields in this file</h2><p>Every JSON field found. Fields marked “No” are kept and shown, but don’t affect the graph or checks.</p><div id="map" style="overflow-x:auto"></div><div class="end"><button data-close>Close</button></div></dialog>
+<dialog id="dExp"><h2>Export this view</h2><p>Exports what is on the canvas now.</p><div class="row" style="flex-wrap:wrap"><button id="eSvg">Save SVG</button><button id="ePng">Save PNG</button><button id="eMmd">Copy Mermaid</button><button id="eChk">Copy checks as Markdown</button></div><div class="end"><button data-close>Close</button></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+const arr=v=>v==null?[]:Array.isArray(v)?v:[v],actName=a=>a.name;
+async function api(p,body){if(self.fsmxStatic)return(await self.fsmxStatic).api(p,body);const r=await fetch('/api/'+p,body===undefined?{}:{method:'POST',body});const j=await r.json().catch(()=>({error:'The server sent an unreadable answer'}));if(!r.ok)throw Error(j.error||r.statusText);return j}
+/* Server model -> linked objects. All analysis happens in Go. */
+function hydrate(j){const M={...j,states:new Map(),ends:new Set(j.ends)};for(const s of j.states)M.states.set(s.id,{...s,acts:s.entry,out:[],in:[],common:[],cin:[],init:s.id===j.init,action:s.type=='ActionState'||s.entry.length>0,fail:!!s.end&&/(^|_)(KO|ERRORS?|FAIL(ED|URE)?|REJECT(ED)?|WITHDRAWN|EXPIRED|DENIED|CANCELL?ED|ABORTED|REFUSED)(_|$)/i.test(s.id)});
+ for(const t of M.ts){t.tgt||=null;t.guard||='';for(const s of t.src)M.states.get(s)[t.common?'common':'out'].push(t);if(t.tgt)M.states.get(t.tgt)[t.common?'cin':'in'].push(t)}
+ for(const s of M.states.values())s.deg=new Set([...s.in,...s.cin].flatMap(t=>t.src)).size;return M}
+function nexts(M,id,common=true){const s=M.states.get(id),r=new Map();for(const t of common?[...s.out,...s.common]:s.out)if(t.tgt&&t.tgt!==id)(r.get(t.tgt)??r.set(t.tgt,[]).get(t.tgt)).push(t);return r}
+</script>
+<script>
+{
+/* ---------- app state ---------- */
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let M=null,A=null,D=null,sample=false,view='focus',machines=[],stamp=-1,sim=null,errsShown='',tab='states',sel=null,hist=[],pos=-1,job=0,G=null,cam={x:0,y:0,k:1},opening='main',autofit=true;
+const o={depth:1,dir:'both',common:true,group:'prefix',tuck:true,labels:true,oc:false,flow:'AUTO',from:'',to:'',via:true,pi:0};let expd=new Set();
+const cv=$('cv'),HUB=8,elk={layout:g=>self.fsmxStatic?self.fsmxStatic.then(s=>s.layout(g,job)):api('layout',JSON.stringify(g))};
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch{return null}};
+let tm;const toast=s=>{$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,2600)};
+const plural=(n,w)=>`${n} ${w}${n==1?'':'s'}`;
+
+/* ---------- graph for each view ---------- */
+const wrap=s=>{const out=[];let l='';for(const p of s.split(/(?<=[_\s.])/)){if(l&&(l+p).length>24){out.push(l);l=''}l+=p;while(l.length>28){out.push(l.slice(0,28));l=l.slice(28)}}if(l)out.push(l);return out};
+const cut=(s,n=30)=>s.length>n?s.slice(0,n-1)+'…':s;
+const tl=t=>cut(t.evt||'no event')+(t.guard?' [if]':'')+(t.acts.length?' · '+plural(t.acts.length,'action'):'');
+function node(MM,id,extra=[],cls=''){const s=MM.states.get(id),lines=wrap(id),sub=[];if(s.missing)sub.push('Not defined');else if(s.init)sub.push('Initial');else if(s.end)sub.push(s.fail?'End, unsuccessful':'End');else if(s.action)sub.push('Action state'+(s.acts.length?' · '+s.acts.length:''));if(s.common.length&&(view=='all'?!o.oc:view=='focus'&&!o.common))sub.push(`+${s.common.length} common`);sub.push(...extra);
+ const w=Math.max(120,...lines.map(l=>l.length*7.85),...sub.map(l=>l.length*7.25))+26;
+ return{id,lines,sub,w,h:lines.length*17+sub.length*16+18,cls:[s.missing?'miss':s.init?'init':s.fail?'fail end':s.end?'end':s.action?'action':'',cls].join(' ')}}
+function merge(list){const m=new Map();for(const{s,t,tr,cls=''}of list){const k=s+'\n'+t+'\n'+cls;(m.get(k)??m.set(k,{s,t,ts:[],cls}).get(k)).ts.push(tr)}return[...m.values()].map((e,i)=>({...e,id:'e'+i,lines:e.ts.length>3?[...e.ts.slice(0,2).map(tl),`+${e.ts.length-2} more`]:e.ts.map(tl)}))}
+const own=(MM,keep,common)=>[...keep].flatMap(id=>{const s=MM.states.get(id);return(common?[...s.out,...s.common]:s.out).map(tr=>({s:id,t:tr.tgt??id,tr,cls:tr.common?'common':''}))}).filter(e=>keep.has(e.t));
+function groups(){const real=[...M.states.values()].some(s=>s.parent&&M.states.has(s.parent)),g=new Map();
+ if(o.group=='none')return g;if(real){for(const s of M.states.values())if(s.parent)g.set(s.id,s.parent);return g}
+ const rec=(ids,d)=>{const b=new Map();for(const id of ids){const p=id.split('_');const k=p.slice(0,d).join('_');if(p.length>d)(b.get(k)??b.set(k,[]).get(k)).push(id)}for(const[k,l]of b){if(l.length<3)continue;if(l.length>30&&d<4){l.forEach(i=>g.set(i,k));rec(l,d+1)}else l.forEach(i=>g.set(i,k))}};
+ rec([...M.states.keys()].filter(i=>i!==M.init),1);const n=new Map();g.forEach(v=>n.set(v,(n.get(v)||0)+1));for(const[k,v]of[...g])if(n.get(v)<3)g.delete(k);return g}
+async function spec(){
+ if(view=='focus'){if(!sel?.s)return{msg:'Pick a state from the list to see what leads in and out of it.'};
+  const outs=s=>o.common?[...s.out,...s.common]:s.out,ins=s=>o.common?[...s.in,...s.cin]:s.in,keep=new Set([sel.s]);let fr=[sel.s],hid=0,more=0;
+  for(let d=0;d<o.depth;d++){const nx=[];for(const id of fr){const s=M.states.get(id);if(id!==sel.s&&s.deg>=HUB){hid++;continue}const a=o.dir=='in'?[]:outs(s).map(t=>t.tgt).filter(Boolean),b=o.dir=='out'?[]:[...new Set(ins(s).flatMap(t=>t.src))];if(b.length>30){more+=b.length-30;b.length=30}for(const n of[...a,...b])if(!keep.has(n)){keep.add(n);nx.push(n)}}fr=nx}
+  const es=own(M,keep,o.common),note=[more&&`${more} more source states are in the details, not drawn.`,hid&&`${plural(hid,'busy state')} not expanded further (${HUB}+ sources).`].filter(Boolean).join(' ');
+  if(o.dir=='out'||o.dir=='in'){}return{nodes:[...keep].map(i=>node(M,i)),edges:merge(es),note}}
+ if(view=='path'){if(!o.from||!o.to)return{msg:'Choose a start and an end state above.'};const bad=[o.from,o.to].find(x=>!M.states.has(x));if(bad)return{msg:`There is no state named ${bad}.`};
+  const ps=await api('paths?'+new URLSearchParams({key:M.key,from:o.from,to:o.to,common:o.via}));G_paths=ps;if(!ps.length)return{msg:o.via?'No configured path connects these states.':'No path without common transitions. Try switching them on.'};
+  const p=ps[o.pi=Math.min(o.pi,ps.length-1)],es=[];p.slice(1).forEach((v,i)=>nexts(M,p[i],o.via).get(v).forEach(tr=>es.push({s:p[i],t:v,tr,cls:tr.common?'common':''})));return{nodes:p.map(i=>node(M,i)),edges:merge(es)}}
+ if(view=='sim'){const c=sim.at(-1),es=[],keep=new Set([c.id]);if(sim.length>1&&sim.at(-1).tr){const p=sim.at(-2);keep.add(p.id);es.push({s:p.id,t:c.id,tr:c.tr,cls:'past'})}for(const tr of moves(c.id)){const t=tr.tgt??c.id;keep.add(t);es.push({s:c.id,t,tr,cls:tr.common?'common':''})}return{nodes:[...keep].map(i=>node(M,i,i===c.id?['You are here']:[],i===c.id?'sel':'')),edges:merge(es)}}
+ if(view=='diff'){if(!A)return{msg:'Open another version of this configuration to see what changed.'};
+  const ks=new Map(D.states.map(x=>[x.id,x.k])),keep=new Set(ks.keys()),es=[];for(const{k,t}of D.ts)if(!t.common)for(const s of t.src){keep.add(s);keep.add(t.tgt??s);es.push({s,t:t.tgt??s,tr:t,cls:k})}
+  if(!keep.size)return{msg:D.ts.length?'Only common transitions changed. See the Changes list.':'No differences in states or transitions.'};
+  const known=new Set(es.map(e=>e.tr));for(const id of keep)if(M.states.has(id))for(const tr of M.states.get(id).out)if(!known.has(tr)&&keep.has(tr.tgt??id))es.push({s:id,t:tr.tgt??id,tr});
+  const nc=D.ts.filter(x=>x.t.common).length;return{nodes:[...keep].map(i=>node(M.states.has(i)?M:A,i,[{add:'+ Added',del:'− Removed',chg:'~ Changed'}[ks.get(i)]].filter(Boolean),ks.get(i)||'')),edges:merge(es),note:'Blue is added, dashed red is removed, yellow is changed.'+(nc?` ${plural(nc,'common transition')} also changed; see the list.`:'')}}
+ const g=groups(),names=[...new Set(g.values())],rep=id=>g.has(id)&&!expd.has(g.get(id))?'g:'+g.get(id):id,tucked=new Map(),es=[];
+ for(const s of M.states.values())for(const tr of o.oc?[...s.out,...s.common]:s.out){const t=tr.tgt??s.id,ts=M.states.get(t);if(o.tuck&&ts.deg>=HUB&&t!==s.id){const k=rep(s.id);(tucked.get(k)??tucked.set(k,new Set()).get(k)).add(t);continue}const a=rep(s.id),b=rep(t);if(a===b&&a[0]=='g'&&a[1]==':')continue;es.push({s:a,t:b,tr,cls:tr.common?'common':''})}
+ const nodes=[];for(const s of M.states.values()){if(names.includes(s.id)&&expd.has(s.id))continue;if(rep(s.id)!==s.id)continue;if(names.includes(s.id))continue;const n=node(M,s.id,[...(tucked.get(s.id)||[])].map(x=>'→ '+cut(x,26)).concat(o.tuck&&s.deg>=HUB?[`${s.deg} sources`]:[]));if(expd.has(g.get(s.id)))n.group=g.get(s.id);nodes.push(n)}
+ for(const k of names)if(!expd.has(k)){const mem=[...g].filter(x=>x[1]===k).map(x=>x[0]);const lines=wrap(k),sub=[plural(mem.length,'state'),'Click to expand',...[...(tucked.get('g:'+k)||[])].map(x=>'→ '+cut(x,26))];nodes.push({id:'g:'+k,lines,sub,grp:k,w:Math.max(150,...lines.concat(sub).map(l=>l.length*7.85))+30,h:lines.length*17+sub.length*16+26,cls:'grp'})}
+ const ord=new Map();[...M.states.keys()].forEach((id,i)=>{const r=rep(id);if(!ord.has(r))ord.set(r,i)});nodes.sort((a,b)=>ord.get(a.id)-ord.get(b.id));const ids=new Set(nodes.map(n=>n.id));return{nodes,edges:merge(es.filter(e=>ids.has(e.s)&&ids.has(e.t))),boxes:names.filter(k=>expd.has(k)),note:o.tuck&&tucked.size?`Arrows into states with ${HUB}+ sources are written inside each box as “→ STATE”.`:''}}
+let G_paths=[];
+async function render(){const me=++job;bar();let sp;try{sp=await spec()}catch(e){sp={msg:e.message}}if(me!=job)return;$('note').textContent=sp.note||'';if(view=='path')bar();
+ if(sp.msg){G=null;$('svg').innerHTML='';$('mini').innerHTML='';$('msg').textContent=sp.msg;$('msg').hidden=false;return}
+ if(!elk){$('msg').textContent='The layout engine could not load. Check the connection and reload.';return}
+ $('msg').textContent='Laying out '+plural(sp.nodes.length,'state')+'…';$('msg').hidden=false;$('svg').style.opacity=.25;
+ await new Promise(r=>setTimeout(r,20));if(me!=job)return;
+ const lab=view!='all'||o.labels,first=M.init&&!sp.edges.some(e=>e.t===M.init),N=n=>({id:n.id,width:n.w,height:n.h,...(first&&n.id===M.init&&!n.group&&{layoutOptions:{'elk.layered.layering.layerConstraint':'FIRST'}})});
+ const lay={'elk.algorithm':'layered','elk.direction':o.flow,'elk.edgeRouting':'ORTHOGONAL','elk.hierarchyHandling':'INCLUDE_CHILDREN','elk.layered.spacing.nodeNodeBetweenLayers':'56','elk.spacing.nodeNode':'30','elk.spacing.edgeNode':'18','elk.spacing.edgeEdge':'12','elk.layered.spacing.edgeNodeBetweenLayers':'18','elk.spacing.componentComponent':'50','elk.json.shapeCoords':'ROOT','elk.json.edgeCoords':'ROOT','elk.layered.nodePlacement.strategy':'NETWORK_SIMPLEX','elk.layered.cycleBreaking.strategy':'MODEL_ORDER',...(sp.edges.length>300&&{'elk.layered.nodePlacement.strategy':'BRANDES_KOEPF','elk.layered.thoroughness':'3'})};
+ const root={id:'root',layoutOptions:lay,children:[...sp.nodes.filter(n=>!n.group).map(N),...(sp.boxes||[]).map(k=>({id:'b:'+k,layoutOptions:{'elk.padding':'[top=44,left=20,bottom=20,right=20]'},children:sp.nodes.filter(n=>n.group==k).map(N)}))],
+  edges:sp.edges.map(e=>({id:e.id,sources:[e.s],targets:[e.t],labels:lab?[{text:'x',width:Math.max(...e.lines.map(l=>l.length))*7.3+8,height:e.lines.length*15+4}]:[]}))};
+ const slow=setTimeout(()=>{if(me==job)$('msg').textContent='Still laying out '+plural(sp.nodes.length,'state')+'. Large, dense views can take a while.'},4000);
+ let g;try{g=await arrange(root,sp)}catch(e){if(me==job){$('msg').textContent='This view could not be laid out: '+(e.message||e);$('svg').innerHTML=''}return}finally{clearTimeout(slow)}
+ if(me!=job)return;
+ G={sp,...g,lab};paint();$('msg').hidden=true;$('svg').style.opacity=1;autofit=true;fit()}
+/* Runs both directions and folds long flows into columns, then keeps the most readable result. */
+async function arrange(root,sp){const run=async d=>{const r=await elk.layout({...structuredClone(root),layoutOptions:{...root.layoutOptions,'elk.direction':d}}),P=new Map(),B=[],E=new Map();
+  (function w(c){for(const n of c.children||[]){if(n.id.startsWith('b:'))B.push(n);else P.set(n.id,n);w(n)}for(const e of c.edges||[])E.set(e.id,e)})(r);return{P,B,E,w:r.width,h:r.height}};
+ if(o.flow!='AUTO')return run(o.flow);
+ const W=cv.clientWidth-90,H=cv.clientHeight-60,sc=g=>Math.min(1,W/g.w,H/g.h),dense=sp.edges.length>300,[down,right]=await Promise.all(dense?[run('DOWN')]:[run('DOWN'),run('RIGHT')]);let best=right&&sc(right)>=sc(down)?right:down;
+ if(view!='focus'&&view!='sim'&&sc(best)<.8)for(let c=2;c<13;c++){const f=fold(down,sp,c);if(f&&sc(f)>sc(best)*1.1)best=f}return best}
+function fold(g,sp,cols){
+ const iv=[...g.P.values(),...g.B].map(n=>[n.y,n.y+n.height]).sort((a,b)=>a[0]-b[0]),bands=[];for(const[a,b]of iv){const l=bands.at(-1);if(l&&a<=l[1])l[1]=Math.max(l[1],b);else bands.push([a,b])}
+ const cuts=[bands[0][0]-1];for(const[a,b]of bands)if(b-cuts.at(-1)>g.h/cols*1.04&&a>cuts.at(-1)+2)cuts.push(a-1);if(cuts.length<2)return null;
+ const col=y=>{let c=0;while(c+1<cuts.length&&y>=cuts[c+1])c++;return c},C=cuts.map(y=>({y0:y,a:1/0,b:-1/0,g:0})),ext=(c,a,b)=>{C[c].a=Math.min(C[c].a,a);C[c].b=Math.max(C[c].b,b)};
+ for(const n of[...g.P.values(),...g.B])ext(col(n.y),n.x,n.x+n.width);
+ const at=id=>col(g.P.get(id).y),pts=x=>x.sections.flatMap(q=>[q.startPoint,...(q.bendPoints||[]),q.endPoint]),cross=[];
+ for(const e of sp.edges){const x=g.E.get(e.id);if(!x?.sections)continue;const a=at(e.s),b=at(e.t);if(a===b){for(const p of pts(x))ext(a,p.x,p.x);const l=x.labels?.[0];if(l)ext(a,l.x,l.x+l.width)}else cross.push({e,x,a,b})}
+ for(const k of cross){const n=g.P.get(k.e.s),l=k.x.labels?.[0];if(l)ext(k.a,n.x,n.x+n.width*.6+l.width+6);k.r=C[k.a].g++;k.l=k.b===k.a+1?-1:k.b?C[k.b-1].g++:(C.pre=(C.pre||0)+1)-1}
+ const top=cross.filter(k=>k.l>=0).length*8+16;let x=30+(C.pre||0)*8;for(const c of C){c.dx=x-c.a;c.end=x+c.b-c.a;x=c.end+50+c.g*8}
+ const P=new Map(),E=new Map(),mv=(n,c)=>({...n,x:n.x+C[c].dx,y:n.y-C[c].y0+top+16});let h=0;
+ g.P.forEach((n,id)=>{const m=mv(n,col(n.y));P.set(id,m);h=Math.max(h,m.y+m.height)});const B=g.B.map(b=>{const m=mv(b,col(b.y));h=Math.max(h,m.y+m.height);return m});
+ for(const e of sp.edges){const q=g.E.get(e.id);if(!q?.sections||at(e.s)!==at(e.t))continue;const c=at(e.s),m=p=>({x:p.x+C[c].dx,y:p.y-C[c].y0+top+16});E.set(e.id,{sections:q.sections.map(s=>({startPoint:m(s.startPoint),bendPoints:(s.bendPoints||[]).map(m),endPoint:m(s.endPoint)})),labels:q.labels?.map(l=>({...l,...m(l)}))})}
+ let lane=0;const nth={};for(const k of cross){const w=nth[k.e.s]??={q:-1,y:0},q=++w.q;const s=P.get(k.e.s),t=P.get(k.e.t),l=k.x.labels?.[0],sx=s.x+s.width*.6+q*10,sy=s.y+s.height,ly=sy+2+w.y,dn=ly+(l?l.height+6:12);w.y+=(l?.height||8)+8;const gx=C[k.a].end+22+k.r*8,tx=t.x+t.width*.4,ty=t.y-16;h=Math.max(h,dn);
+  const mid=k.l<0?[{x:gx,y:ty}]:(()=>{const y=8+lane++*8,lx=k.b?C[k.b-1].end+22+k.l*8:8+k.l*8;return[{x:gx,y},{x:lx,y},{x:lx,y:ty}]})();
+  E.set(k.e.id,{sections:[{startPoint:{x:sx,y:sy},bendPoints:[{x:sx,y:dn},{x:gx,y:dn},...mid,{x:tx,y:ty}],endPoint:{x:tx,y:t.y}}],labels:l&&[{...l,x:sx+4,y:ly}]})}
+ return{P,B,E,w:x,h:h+10}}
+const rnd=(pts,r=7)=>{let d=`M${pts[0].x} ${pts[0].y}`;for(let i=1;i<pts.length-1;i++){const[a,b,c]=[pts[i-1],pts[i],pts[i+1]],l1=Math.hypot(a.x-b.x,a.y-b.y)||1,l2=Math.hypot(c.x-b.x,c.y-b.y)||1,q=Math.min(r,l1/2,l2/2);d+=`L${b.x+(a.x-b.x)*q/l1} ${b.y+(a.y-b.y)*q/l1}Q${b.x} ${b.y} ${b.x+(c.x-b.x)*q/l2} ${b.y+(c.y-b.y)*q/l2}`}const z=pts[pts.length-1];return d+`L${z.x} ${z.y}`};
+function paint(){const{sp,P,B,E,lab}=G,near=view=='all'&&sel?.s&&P.has(sel.s)?new Set([sel.s,...sp.edges.flatMap(e=>e.s===sel.s?[e.t]:e.t===sel.s?[e.s]:[])]):null;
+ const line=(l,x,y,c='')=>`<text class="${c}" x="${x}" y="${y}">${esc(l)}</text>`;
+ const boxes=B.map(b=>`<g class="box" data-c="${esc(b.id.slice(2))}"><rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" rx="10"/><text x="${b.x+16}" y="${b.y+25}">${esc(b.id.slice(2))} (collapse)</text></g>`).join('');
+ const edges=sp.edges.map((e,i)=>{const g=E.get(e.id);if(!g?.sections)return'';const d=g.sections.map(s=>rnd([s.startPoint,...(s.bendPoints||[]),s.endPoint])).join(''),L=g.labels?.[0],on=sel?.t!=null&&e.ts.some(t=>t===sel.tr),dim=near&&e.s!==sel.s&&e.t!==sel.s;
+  return`<g class="e ${e.cls} ${on?'sel':''} ${dim?'dim':''}" data-e="${i}"><path class="hit" d="${d}"/><path class="l" d="${d}" marker-end="url(#ar)"/>${lab&&L?e.lines.map((l,j)=>line(l,L.x+4,L.y+13+j*15)).join(''):''}</g>`}).join('');
+ const nodes=sp.nodes.map(n=>{const p=P.get(n.id),end=/\bend\b/.test(n.cls);return`<g class="n ${n.cls} ${sel?.s===n.id?'sel':''} ${near&&!near.has(n.id)?'dim':''}" data-${n.grp?'g':'s'}="${esc(n.grp??n.id)}"><title>${esc(n.grp??n.id)}</title><rect class="b" x="${p.x}" y="${p.y}" width="${n.w}" height="${n.h}" rx="7"/>${end?`<rect class="o" x="${p.x+3.5}" y="${p.y+3.5}" width="${n.w-7}" height="${n.h-7}" rx="4"/>`:''}${n.lines.map((l,j)=>line(l,p.x+13,p.y+21+j*17)).join('')}${n.sub.map((l,j)=>line(l,p.x+13,p.y+21+n.lines.length*17+j*16,'sub')).join('')}</g>`}).join('');
+ $('svg').innerHTML=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs><g id="w">${boxes}${edges}${nodes}</g>`;
+ $('mini').setAttribute('viewBox',`-20 -20 ${G.w+40} ${G.h+40}`);$('mini').innerHTML=sp.nodes.map(n=>{const p=P.get(n.id);return`<rect x="${p.x}" y="${p.y}" width="${n.w}" height="${n.h}" fill="${sel?.s===n.id?'var(--brick)':'var(--edge)'}"/>`}).join('')+'<rect id="mv" fill="none" stroke="var(--brick)" vector-effect="non-scaling-stroke" stroke-width="2"/>';move()}
+function move(){const w=$('w');if(!w)return;w.setAttribute('transform',`translate(${cam.x} ${cam.y}) scale(${cam.k})`);const v=$('mv'),c=$('cv');if(v)for(const[a,b]of Object.entries({x:-cam.x/cam.k,y:-cam.y/cam.k,width:c.clientWidth/cam.k,height:c.clientHeight/cam.k}))v.setAttribute(a,b)}
+const vh=()=>{const i=$('insp'),c=cv.getBoundingClientRect();return getComputedStyle(i).position=='absolute'&&i.offsetHeight?Math.max(120,i.getBoundingClientRect().top-c.top):cv.clientHeight};
+function fit(full){if(!G)return;const c=$('cv'),W=c.clientWidth,H=vh(),k=Math.min(1.15,(W-90)/G.w,(H-60)/G.h),min=full===true?.03:view=='all'?.5:.6;cam.k=Math.max(min,k);cam.x=(W-G.w*cam.k)/2;cam.y=(H-G.h*cam.k)/2;const p=cam.k>k&&(G.P.get(view=='path'?o.from:view=='all'&&!sel?.s?M.init:sel?.s)||[...G.P.values()][0]);if(p){const lead=view=='path'||view=='all'&&!sel?.s;if(G.w*cam.k>W)cam.x=view=='path'?(p.x*cam.k<W/2?10:30-p.x*cam.k):W/2-(p.x+p.width/2)*cam.k;if(G.h*cam.k>H)cam.y=(lead?30:H/2-p.height/2*cam.k)-p.y*cam.k}move()}
+function zoom(f,x=$('cv').clientWidth/2,y=$('cv').clientHeight/2){const k=Math.min(3,Math.max(.04,cam.k*f));cam.x=x-(x-cam.x)*k/cam.k;cam.y=y-(y-cam.y)*k/cam.k;cam.k=k;autofit=false;move()}
+function centre(id){const p=G?.P.get(id);if(!p)return;const c=$('cv');cam.k=Math.max(cam.k,.6);cam.x=c.clientWidth/2-(p.x+p.width/2)*cam.k;cam.y=vh()/2-(p.y+p.height/2)*cam.k;autofit=false;move()}
+
+/* ---------- panels ---------- */
+function bar(){const cb=(k,l)=>`<label><input type="checkbox" id="o-${k}" data-o="${k}" ${o[k]?'checked':''}>${l}</label>`,se=(k,l,op)=>`<label>${l}<select id="o-${k}" data-o="${k}">${op.map(([v,t])=>`<option value="${v}" ${String(o[k])==v?'selected':''}>${t}</option>`).join('')}</select></label>`,flow=se('flow','Flow',[['AUTO','Best fit'],['RIGHT','Left to right'],['DOWN','Top down']]);
+ const f=document.activeElement?.id,nav=`<div class="row"><button id="bk" aria-label="Back" ${pos>0?'':'disabled'}>←</button><button id="fw" aria-label="Forward" ${pos<hist.length-1?'':'disabled'}>→</button></div>`;
+ $('bar').innerHTML=view=='focus'?nav+se('depth','Steps',[['1','1'],['2','2'],['3','3'],['4','4']])+se('dir','Show',[['both','In and out'],['in','In only'],['out','Out only']])+cb('common',`Common transitions${sel?.s?` (${M.states.get(sel.s).common.length})`:''}`)+flow
+ :view=='all'?se('group','Group',[['prefix',[...M.states.values()].some(s=>s.parent)?'By parent':'By name'],['none','None']])+(o.group!='none'?'<button id="xa">Expand all</button><button id="ca">Collapse all</button>':'')+cb('oc','Common transitions')+cb('labels','Events')+cb('tuck','Tuck busy targets')+flow
+ :view=='path'?`<label>From<input type="text" id="o-from" data-o="from" list="ids" value="${esc(o.from)}"></label><button id="swap" aria-label="Swap start and end">⇄</button><label>To<input type="text" id="o-to" data-o="to" list="ids" value="${esc(o.to)}"></label><datalist id="ids">${[...M.states.keys()].map(i=>`<option value="${esc(i)}">`).join('')}</datalist>`+cb('via','Common transitions')+(G_paths.length?`<label>Path<select id="o-pi" data-o="pi">${G_paths.map((p,i)=>`<option value="${i}" ${i==o.pi?'selected':''}>${i+1} of ${G_paths.length}, ${plural(p.length-1,'step')}</option>`).join('')}</select></label>`:'')+flow
+ :view=='sim'?`<button id="rs">Restart</button><button id="un" ${sim?.length>1?'':'disabled'}>Undo step</button><span>${sim?plural(sim.length-1,'step'):''}. Click a next state or choose an event.</span>`+flow
+ :`<button id="cmp" class="main">${A?'Change older version':'Open older version'}</button>${A?`<span>Version ${esc(A.version||'?')} → ${esc(M.version||'?')}: ${plural(D.states.length,'state')} and ${plural(D.ts.length,'transition')} changed</span>`:''}`+flow;
+ if(f)$(f)?.focus()}
+const item=(at,text,sub='',cls='')=>`<button class="it ${cls}" ${at}>${esc(text)}${sub?`<small>${esc(sub)}</small>`:''}</button>`;
+const desc=s=>s.missing?'Not defined':[s.init&&'Initial',s.end&&(s.fail?'End, unsuccessful':'End'),!s.init&&!s.end&&(s.action?'Action state':s.type||'State'),`${s.in.length+s.cin.length} in, ${s.out.length+s.common.length} out`].filter(Boolean).join(' · ');
+const deep=(p,v,f)=>{if(v&&typeof v=='object')for(const[k,x]of Object.entries(v))deep(Array.isArray(v)?p:p?p+'.'+k:k,x,f);else f(p,String(v))};
+const KINDS=['Event','Action','Context variable','Child machine','Bullet','Status','Guard'],KN={'Child machine':'child machines',Status:'statuses'};
+const uses=()=>{const m=new Map(),p=(kind,n,w)=>{if(!n)return;const k=kind+'\n'+n,e=m.get(k)??m.set(k,{kind,n,w:[]}).get(k);if(!e.w.some(x=>x.s===w.s&&x.t===w.t))e.w.push(w)};
+ const act=(a,w)=>{p('Action',a.name,w);const v=a.params?.variables;if(a.name=='SetContextMapAction'&&v&&typeof v=='object')for(const k in v)p('Context variable',k,{...w,note:'= '+v[k]});if(a.name=='StartChildAction')p('Child machine',a.params?.productId,w);if(/^Change.*Status/.test(a.name))p('Status',a.params?.status,w)};
+ for(const t of M.ts){p('Event',t.evt,{t});p('Guard',t.guard,{t});t.acts.forEach(a=>act(a,{t}))}
+ for(const s of M.states.values()){[...s.acts,...s.exit].forEach(a=>act(a,{s}));p('Bullet',s.fields?.bulletName,{s});p('Status',s.fields?.dossierStatus,{s});p('Status',s.fields?.productStatus,{s})}return m};
+function list(){const q=$('q').value.trim().toLowerCase(),nW=M.checks.reduce((a,c)=>a+(c.lv?c.items.length||1:0),0);for(const b of $('tabs').children){b.setAttribute('aria-pressed',b.dataset.t==tab);if(b.dataset.t=='checks')b.textContent=`Checks (${nW})`;if(b.dataset.t=='diff')b.hidden=!A}
+ let h='';if(q||tab=='states'){const l=[...M.states.values()].filter(s=>q.split(/\s+/).every(w=>s.id.toLowerCase().includes(w)));h=(q?`<h2>${plural(l.length,'state')}</h2>`:'')+l.map(s=>item(`data-s="${esc(s.id)}"`,s.id,desc(s),(sel?.s===s.id?'on ':'')+(s.missing?'bad':''))).join('');
+  if(q){const u=[...uses().values()].filter(x=>q.split(/\s+/).every(w=>x.n.toLowerCase().includes(w)));for(const k of KINDS){const r=u.filter(x=>x.kind==k);if(r.length)h+=`<h2>${r.length==1?'1 '+k.toLowerCase():r.length+' '+(KN[k]||k.toLowerCase()+'s')}</h2>`+r.slice(0,80).map(x=>item(`data-u="${esc(x.kind+'\n'+x.n)}"`,x.n,`Used ${plural(x.w.length,'time')}`)).join('')}}
+  if(!h.includes('<button'))h+='<p style="padding:0 8px" class="muted">Nothing matches.</p>'}
+ else if(tab=='checks')h=M.checks.map(c=>`<h2 style="color:var(--ink);font-weight:700" class="${c.lv==2?'bad':''}">${esc(c.title)} (${c.items.length})</h2><p class="muted" style="margin:0 8px 4px;font-size:13px">${{2:'Error',1:'Warning',0:'For information'}[c.lv]}. ${esc(c.why)}</p>`+c.items.map(i=>item(i.s!=null?`data-s="${esc(i.s)}"`:i.t!=null?`data-t="${i.t}"`:'disabled',i.text,i.sub)).join('')).join('')||'<p style="padding:0 8px">No problems found.</p>';
+ else{const w={add:'Added',del:'Removed',chg:'Changed'};h=D.top.map(t=>`<p style="padding:0 8px">${esc(t)}</p>`).join('')+['add','del','chg'].map(k=>{const s=D.states.filter(x=>x.k==k),t=D.ts.map((x,i)=>[x,i]).filter(x=>x[0].k==k);return s.length+t.length?`<h2>${w[k]} (${s.length+t.length})</h2>`+s.map(x=>item(`data-ds="${esc(x.id)}"`,x.id,'State')).join('')+t.map(([x,i])=>item(`data-d="${i}"`,x.t.evt||'no event',`${x.t.common?'Common':x.t.src.join(', ')} → ${x.t.tgt??'(internal)'}`)).join(''):''}).join('')||'<p style="padding:0 8px">No differences.</p>'}
+ $('list').innerHTML=h;const on=$('list').querySelector('.on');if(on&&!q){const L=$('list'),y=on.offsetTop-L.offsetTop;if(y<L.scrollTop||y>L.scrollTop+L.clientHeight-50)L.scrollTop=y-L.clientHeight/2}}
+const val=v=>v&&typeof v=='object'?JSON.stringify(v):String(v);
+const srcLink=a=>{if(!a.src)return'';const i=a.src.lastIndexOf(':'),f=a.src.slice(0,i).replace(/\\/g,'/'),n=a.src.slice(i+1),u=encodeURI(f).replace(/[?#]/g,encodeURIComponent);return`<small>${esc(f.split('/').pop())}:${n} <a href="idea://open?file=${esc(u)}&line=${n}">IntelliJ</a> · <a href="vscode://file/${esc(u.replace(/^\//,''))}:${n}">VS Code</a></small>`};
+const acts=(l,t)=>l.length?`<h3>${t}</h3><ol>${l.map(a=>{const ps=Object.entries(a.params||{}),kid=a.name=='StartChildAction'&&machines.find(m=>m.id===a.params?.productId);return`<li>${esc(a.name)}${ps.map(([k,v])=>v&&typeof v=='object'&&!Array.isArray(v)?`<small>${esc(k)}</small>`+Object.entries(v).map(([x,y])=>`<small>&nbsp;&nbsp;${esc(x)} = ${ref(y)}</small>`).join(''):`<small>${esc(k)}: ${ref(v)}</small>`).join('')}${srcLink(a)}${kid?`<button data-m="${esc(kid.key)}" style="margin:6px 0">Open child machine</button>`:''}</li>`}).join('')}</ol>`:'';
+const ref=v=>typeof v=='string'&&M.states.has(v)?`<a href="#" data-jump="${esc(v)}">${esc(v)}</a>`:esc(val(v));
+const raw=(r,line)=>r==null?'':`<details><summary>JSON${line?`, line ${line}`:''}</summary><pre>${esc(JSON.stringify(r,null,2))}</pre></details>`;
+const trs=(l,t,inn)=>l.length?`<h3>${t} (${l.length})</h3>`+l.map(x=>item(`data-t="${x.i}"`,x.evt||'no event',(inn?`from ${x.any?'any state':x.src.slice(0,3).join(', ')+(x.src.length>3?` and ${x.src.length-3} more`:'')}`:x.tgt?'to '+x.tgt:'internal, no state change')+(x.guard?`, if ${x.guard}`:'')+(x.acts.length?`, ${plural(x.acts.length,'action')}`:''))).join(''):'';
+function trHtml(t,extra=''){return`<h2>${esc(t.evt||'No event')}</h2><p class="muted">${t.common?'Common transition':'Transition'}${t.type?' · '+esc(t.type):''}</p><p class="say">${esc(t.desc)}</p>${extra}<h3>From</h3>${t.any?`<p>${plural(t.src.length,'state')}</p>`:t.src.map(s=>item(`data-s="${esc(s)}"`,s)).join('')||'<p class="bad">No source</p>'}<h3>To</h3>${t.tgt?item(`data-s="${esc(t.tgt)}"`,t.tgt):'<p>Internal, no state change</p>'}${t.guard?`<h3>Guard</h3><p><code>${esc(t.guard)}</code></p>`:''}${acts(t.acts,'Actions, in order')||'<p class="muted">No actions</p>'}${raw(t.raw,t.line)}`}
+function inspect(html){const p=$('insp'),x='<button id="x" aria-label="Close details">Close</button>';
+ if(html){p.innerHTML=x+html;p.classList.add('open');p.scrollTop=0;return}
+ if(view=='sim'&&sim)return simPanel();if(!sel){const n=[...M.states.values()];p.classList.remove('open');p.innerHTML=x+`<h2>${esc(M.id)}</h2><p>${plural(n.filter(s=>s.action).length,'action state')}, ${plural(M.ends.size,'end state')}.</p><p class="muted">Select a state or an arrow for its details.</p>${M.file?`<p class="muted" style="overflow-wrap:anywhere">${esc(M.file)}</p>`:''}`;return}
+ if(view=='sim'&&sim)return simPanel();if(sel.t!=null)return inspect(trHtml(sel.tr));
+ const s=M.states.get(sel.s);inspect(`<h2>${esc(s.id)}</h2><p class="muted">${esc(desc(s))}${s.type?' · '+esc(s.type):''}</p><p class="say">${esc(s.desc)}</p><div class="row" style="flex-wrap:wrap;margin-top:8px"><button data-go="focus">Focus</button><button data-go="from">Path from</button><button data-go="to">Path to</button><button data-go="sim">Simulate from here</button><button data-go="copy">Copy id</button></div>${kv(s.fields)}${acts(s.acts,'State actions, in order')}${acts(s.exit,'Exit actions')}${trs(s.out,'Outgoing')}${trs(s.in,'Incoming',1)}${s.common.length?`<details ${s.common.length<9?'open':''}><summary>Common transitions (${s.common.length})</summary>${trs(s.common,'Available here')}</details>`:''}${s.cin.length?`<details><summary>Entered by common transitions (${s.cin.length})</summary>${trs(s.cin,'Incoming common',1)}</details>`:''}${raw(s.raw,s.line)}`)}
+
+const kv=o=>Object.keys(o||{}).length?`<dl class="kv">${Object.entries(o).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(val(v))}</dd>`).join('')}</dl>`:'';
+/* ---------- simulator: applies only what the JSON states ---------- */
+const moves=id=>{const s=M.states.get(id);return[...s.out,...s.common]};
+function apply(c,as){for(const a of as){const p=a.params||{};if(a.name=='SetContextMapAction'&&p.variables&&typeof p.variables=='object')Object.assign(c.vars,p.variables);else if(a.name=='StartChildAction'&&p.productId)c.kids.push(p.productId);else if(p.status!=null&&/^ChangeProductDossierStatus/.test(a.name))c.product=p.status;else if(p.status!=null&&/^ChangeDossierStatus/.test(a.name))c.dossier=p.status;c.ran.push(a.text)}}
+function simStart(id){if(!M.states.has(id)){sim=null;return}const c={id,vars:{},kids:[],ran:[],product:null,dossier:null};apply(c,M.states.get(id).acts);sim=[c]}
+function simStep(tr){const p=sim.at(-1);if(!moves(p.id).includes(tr))return;const c={...p,vars:{...p.vars},kids:[...p.kids],ran:[],id:tr.tgt??p.id,tr};if(tr.tgt)apply(c,M.states.get(p.id).exit);apply(c,tr.acts);if(tr.tgt)apply(c,M.states.get(c.id).acts);sim.push(c);inspect();render()}
+function simPanel(){const c=sim.at(-1),s=M.states.get(c.id),mv=moves(c.id);inspect(`<h2>${esc(c.id)}</h2><p class="muted">${esc(desc(s))}</p>${mv.length?`<h3>Next events</h3>`+mv.map(t=>item(`data-step="${t.i}"`,t.evt||'no event',(t.tgt?'to '+t.tgt:'internal')+(t.guard?`, only if ${t.guard}`:'')+(t.common?', common':''))).join(''):`<p>${s.end?'This is an end state. The run is complete.':'Nothing leaves this state.'}</p>`}${c.ran.length?`<h3>What just ran</h3><ol>${c.ran.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}<h3>Context variables</h3>${kv(c.vars)||'<p class="muted">None set yet</p>'}${c.dossier||c.product?`<h3>Status set by actions</h3>${kv({...(c.dossier&&{dossier:c.dossier}),...(c.product&&{product:c.product})})}`:''}${c.kids.length?`<h3>Child machines started</h3>${c.kids.map(k=>`<p><code>${esc(k)}</code></p>`).join('')}`:''}<h3>Run so far</h3>${sim.map((x,i)=>item(`data-rew="${i}"`,x.id,x.tr?'by '+(x.tr.evt||'no event'):'start',i==sim.length-1?'on':'')).join('')}<p class="muted">Guards and Java code are not executed. You decide which event happens.</p>`)}
+
+/* ---------- actions ---------- */
+function pick(id,rec=true){if(!M.states.has(id))return;if(view=='sim')return setView('focus',id);sel={s:id};if(rec&&hist[pos]!==id){hist=hist.slice(0,pos+1);hist.push(id);pos++}inspect();list();$('side').classList.remove('open');
+ if(view=='focus')render();else{if(view=='all'){const g=groups().get(id);if(g&&!expd.has(g)){expd.add(g);render().then(()=>centre(id));return}}if(G){paint();if(!onScreen(id))centre(id)}}}
+const onScreen=id=>{const p=G.P.get(id),c=$('cv');if(!p)return true;const x=p.x*cam.k+cam.x,y=p.y*cam.k+cam.y;return x>0&&y>0&&x+p.width*cam.k<c.clientWidth&&y+p.height*cam.k<vh()&&cam.k>.4};
+function setView(v,id){const cur=id??(sel?.s||hist[pos]);view=v;if(id&&v=='focus'){sel=null;return setView('focus'),pick(id)}if(v=='sim'&&!sim)simStart(M.init||cur);if(v=='sim'&&!sim){toast('There is no state to start from');view='focus'}for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.v==v);if(v=='focus'&&!sel?.s&&hist[pos]){sel={s:hist[pos]};inspect()}if(v=='all'||v=='path'||v=='diff'||v=='sim'){sel=null;if(M)inspect()}if(v=='path'&&!o.from){o.from=M.init||'';o.to=[...M.ends].find(e=>!M.states.get(e).fail)||''}if(v=='diff'&&A)tab='diff';else if(tab=='diff')tab='states';list();render()}
+const walk=d=>{if(hist[pos+d]!=null){pos+=d;pick(hist[pos],false)}};
+function header(){const n=[...M.states.values()].filter(s=>!s.missing).length,c=M.ts.filter(t=>t.common).length;document.title=M.id+' · fsmx';$('name').textContent=M.id;$('meta').textContent=[sample&&'Example data',M.version&&'Version '+M.version,M.deprecated&&'Deprecated',M.updated&&'Updated '+M.updated.slice(0,10),plural(n,'state'),plural(M.ts.length-c,'transition'),c&&`${c} common`].filter(Boolean).join(' · ');
+ const m=$('mach');m.hidden=machines.length<2;m.innerHTML=(machines.some(x=>x.key==M.key)?'':'<option value="">Opened in the browser</option>')+machines.map(x=>`<option value="${esc(x.key)}" ${x.key==M.key?'selected':''}>${esc(x.id)} v${esc(x.version)} (${esc(x.file.split(/[\\/]/).pop())})</option>`).join('')}
+function start(j,keep){const old=keep&&M?hist[pos]:null;M=hydrate(j);sample=j.file=='example.json';sim=null;header();if(old&&M.states.has(old)){hist=hist.filter(h=>M.states.has(h));pos=hist.lastIndexOf(old);sel=view=='focus'?{s:old}:null}
+ else{expd=new Set();o.from=o.to='';o.pi=0;$('q').value='';tab='states';const f=M.init&&M.states.has(M.init)?M.init:[...M.states.keys()][0];hist=f?[f]:[];pos=hist.length-1;sel=f?{s:f}:null}
+ inspect();if(innerWidth<=1080)$('insp').classList.remove('open');setView(view)}
+async function compare(a){const d=await api('diff?'+new URLSearchParams({a:a.key,b:M.key}));A=hydrate(a);D={top:d.top,states:d.states,ts:d.ts.map(x=>({k:x.k,t:x.n>=0?M.ts[x.n]:A.ts[x.o],o:x.k=='chg'?A.ts[x.o]:null}))};tab='diff';setView('diff')}
+async function show(key,keep){const j=await api('machine?key='+encodeURIComponent(key));if(!keep)A=D=null;start(j,keep)}
+async function open(text){$('err').textContent='';try{const j=await api('open',text);if(opening=='cmp')await compare(j);else{A=D=null;start(j);toast('Loaded '+plural(j.states.length,'state'))}$('dOpen').close();$('paste').value=''}catch(e){$('err').textContent=e.message;if(!$('dOpen').open)$('dOpen').showModal()}}
+const ask=k=>{opening=k;const cmp=k=='cmp';$('dT').textContent=cmp?'Compare with an older version':'Open a configuration';const l=machines.filter(m=>m.key!=M?.key);l.sort((a,b)=>(b.id==M?.id)-(a.id==M?.id));$('loaded').innerHTML=l.length?'<p>'+(cmp?'Files already loaded':'Loaded files')+'</p>'+l.map(m=>item(`data-m="${esc(m.key)}"`,m.id+' v'+m.version,m.file)).join(''):'';$('err').textContent='';$('dOpen').showModal()};
+const read=f=>f&&f.text().then(open,()=>{$('err').textContent='The file could not be read.'});
+function fields(){$('map').innerHTML='<table><thead><tr><th>Field</th><th>Times</th><th>Used by fsmx</th></tr></thead><tbody>'+[...M.fields].sort((a,b)=>a.known-b.known).map(f=>`<tr class="${f.known?'':'bad'}"><td>${esc(f.path)}</td><td>${f.count}</td><td>${f.known?'Yes':'No, first on line '+f.lines[0]}</td></tr>`).join('')+'</tbody></table>';$('dMap').showModal();$('dMap').scrollTop=0}
+
+/* ---------- export ---------- */
+const slug=()=>`${M.id}-${view}`.replace(/[^\w-]+/g,'_');let dl=null;
+self.claude?.use?.('downloads').then(d=>dl=d,()=>{});
+async function save(name,data,type){try{if(dl){await dl.save({filename:name,data:typeof data=='string'?new Blob([data],{type}):data})}else if(!self.claude){const a=document.createElement('a');a.href=URL.createObjectURL(typeof data=='string'?new Blob([data],{type}):data);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}else return toast('Saving files isn’t available here');toast('Saved '+name)}catch{toast('The file was not saved')}}
+const copy=(t,ok)=>navigator.clipboard.writeText(t).then(()=>toast(ok),()=>toast('Copying was blocked by the browser'));
+function svgText(){const src=$('w'),c=src.cloneNode(true),a=[...src.querySelectorAll('*')],b=[...c.querySelectorAll('*')];a.forEach((n,i)=>{const s=getComputedStyle(n);for(const p of['fill','stroke','stroke-width','stroke-dasharray','font-family','font-size','font-weight','paint-order'])b[i].style.setProperty(p,s.getPropertyValue(p));const op=s.opacity;if(op!='1')b[i].style.opacity=op});c.removeAttribute('transform');c.querySelectorAll('.hit').forEach(n=>n.remove());c.querySelectorAll('path.l').forEach(n=>n.setAttribute('marker-end','url(#ar)'));const bg=getComputedStyle(document.body).backgroundColor,edge=getComputedStyle(document.querySelector('.e path.l')||document.body).stroke;
+ return`<svg xmlns="http://www.w3.org/2000/svg" width="${G.w+40}" height="${G.h+40}" viewBox="-20 -20 ${G.w+40} ${G.h+40}"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="${edge=='none'?'#777':edge}"/></marker></defs><rect x="-20" y="-20" width="100%" height="100%" fill="${bg}"/>${new XMLSerializer().serializeToString(c)}</svg>`}
+function mermaid(){const id=new Map(G.sp.nodes.map((n,i)=>[n.id,'s'+i]));return'stateDiagram-v2\n'+G.sp.nodes.map(n=>`  state "${(n.grp??n.id).replace(/"/g,"'")}" as ${id.get(n.id)}`).join('\n')+'\n'+(id.has(M.init)?`  [*] --> ${id.get(M.init)}\n`:'')+G.sp.edges.flatMap(e=>e.ts.map(t=>`  ${id.get(e.s)} --> ${id.get(e.t)}: ${(t.evt||'no event').replace(/[:;\n]/g,' ')}${t.guard?` [${t.guard.replace(/[:;\n]/g,' ')}]`:''}`)).join('\n')+'\n'+G.sp.nodes.filter(n=>M.ends.has(n.id)).map(n=>`  ${id.get(n.id)} --> [*]`).join('\n')}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if('close'in d)return b.closest('dialog').close();if(d.v)return setView(d.v);if(d.m){$('dOpen').close();return(opening=='cmp'&&b.closest('#dOpen')?api('machine?key='+encodeURIComponent(d.m)).then(compare):show(d.m)).catch(e=>toast(e.message))}if(d.step)return simStep(M.ts[+d.step]);if(d.rew){sim.length=+d.rew+1;inspect();return render()}
+ if(b.parentElement.id=='tabs'){tab=d.t;$('q').value='';return list()}
+ if(d.s!=null)return pick(d.s);if(d.ds!=null){if(M.states.has(d.ds)){pick(d.ds)}else{const s=A.states.get(d.ds);inspect(`<h2>${esc(s.id)}</h2><p>Removed since version ${esc(A.version||'?')}.</p>${raw(s.raw)}`)}centre(d.ds);return}
+ if(d.t!=null){sel={t:+d.t,tr:M.ts[+d.t]};inspect();if(G)paint();return}
+ if(d.d!=null){const x=D.ts[+d.d];sel={t:0,tr:x.t};inspect(trHtml(x.t,`<p><b>${{add:'Added',del:'Removed',chg:'Changed'}[x.k]}</b></p>`)+(x.o?`<h3>Before</h3><pre>${esc(JSON.stringify(x.o.raw,null,2))}</pre>`:''));if(G)paint();centre(x.t.src[0]);$('side').classList.remove('open');return}
+ if(d.u){const u=uses().get(d.u);$('side').classList.remove('open');return inspect(`<h2>${esc(u.n)}</h2><p class="muted">${u.kind}, used ${plural(u.w.length,'time')}</p>`+u.w.map(w=>w.s?item(`data-s="${esc(w.s.id)}"`,w.s.id,'State'+(w.note?' · '+w.note:'')):item(`data-t="${w.t.i}"`,`${w.t.any?'Any state':w.t.src.slice(0,2).join(', ')+(w.t.src.length>2?` +${w.t.src.length-2}`:'')} → ${w.t.tgt??'(internal)'}`,(w.t.evt||'no event')+(w.note?' · '+w.note:''))).join(''))}
+ if(d.go){const s=sel.s;if(d.go=='copy')return copy(s,'State id copied');if(d.go=='focus')return setView('focus',s);if(d.go=='sim'){simStart(s);return setView('sim')}o.pi=0;if(d.go=='from'){o.from=s;o.to=o.to&&o.to!==s?o.to:[...M.ends].find(x=>!M.states.get(x).fail)||''}else{o.to=s;o.from=o.from&&o.from!==s?o.from:M.init||''}return setView('path')}
+ ({menu(){$('side').classList.toggle('open')},x(){$('insp').classList.remove('open')},open(){ask('main')},cmp(){ask('cmp')},pick(){$('file').click()},load(){open($('paste').value)},
+  fields,rs(){simStart(sim[0].id);inspect();render()},un(){sim.pop();inspect();render()},
+  exp(){G?$('dExp').showModal():toast('There is nothing on the canvas to export')},eSvg(){save(slug()+'.svg',svgText(),'image/svg+xml')},
+  ePng(){const im=new Image,k=Math.min(2,8000/G.w,8000/G.h);im.onload=()=>{const c=document.createElement('canvas');c.width=(G.w+40)*k;c.height=(G.h+40)*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>b?save(slug()+'.png',b):toast('This view is too large for a PNG'))};im.onerror=()=>toast('The PNG could not be made');im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgText())},
+  eMmd(){copy(mermaid(),'Mermaid copied')},eChk(){copy(M.checks.map(c=>`## ${c.title} (${c.items.length})\n${c.why}\n`+c.items.map(i=>`- \`${i.text}\`${i.sub?' '+i.sub:''}`).join('\n')).join('\n\n')||'No problems found.','Checks copied')},
+  zi(){zoom(1.3)},zo(){zoom(1/1.3)},zf(){autofit=false;fit(true)},bk(){walk(-1)},fw(){walk(1)},xa(){expd=new Set(groups().values());render()},ca(){expd.clear();render()},swap(){[o.from,o.to]=[o.to,o.from];render()}})[b.id]?.()});
+$('bar').addEventListener('change',e=>{const k=e.target.dataset.o;if(!k)return;o[k]=e.target.type=='checkbox'?e.target.checked:k=='depth'||k=='pi'?+e.target.value:e.target.value.trim();if(k!='pi')o.pi=0;render()});
+$('q').addEventListener('input',list);$('q').addEventListener('keydown',e=>{if(e.key=='Enter')$('list').querySelector('button')?.click()});
+/* On the hosted site (site/static.js) several files, folders and dropped handles become loaded files. */
+const many=x=>self.fsmxS&&opening=='main'?self.fsmxS.add(x):read((x.files||x)[0]);
+$('file').addEventListener('change',e=>{many(e.target.files);e.target.value=''});
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[0]){if(!$('dOpen').open)opening='main';many(e.dataTransfer)}});
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey)return;if(e.altKey){if(e.key=='ArrowLeft'){e.preventDefault();walk(-1)}if(e.key=='ArrowRight'){e.preventDefault();walk(1)}return}if(e.key=='/'){e.preventDefault();$('side').classList.add('open');$('q').focus()}if(e.key=='f'){autofit=false;fit(true)}if(e.key=='+'||e.key=='=')zoom(1.3);if(e.key=='-')zoom(1/1.3);const v={1:'focus',2:'all',3:'path',4:'sim',5:'diff'}[e.key];if(v)setView(v)});
+const pt=new Map();let moved=0;
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+cv.addEventListener('pointerdown',e=>{if(e.target.closest('button,#mini'))return;pt.set(e.pointerId,e);if(pt.size==1)moved=0});
+addEventListener('pointermove',e=>{const p=pt.get(e.pointerId);if(!p)return;const dx=e.clientX-p.clientX,dy=e.clientY-p.clientY;if(pt.size==1){moved+=Math.abs(dx)+Math.abs(dy);if(moved>5){cam.x+=dx;cam.y+=dy;autofit=false;cv.classList.add('drag');move()}}else if(pt.size==2){const q=[...pt.values()].find(x=>x!==p),r=cv.getBoundingClientRect(),d=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);moved=99;zoom(d(e,q)/(d(p,q)||1),(e.clientX+q.clientX)/2-r.left,(e.clientY+q.clientY)/2-r.top)}pt.set(e.pointerId,e)});
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{pt.delete(e.pointerId);cv.classList.remove('drag')});
+$('svg').addEventListener('click',e=>{if(moved>5||!G)return;const n=e.target.closest('.n,.e,.box');if(!n)return;if(n.dataset.g){expd.add(n.dataset.g);return render()}if(n.dataset.c){if(e.target.tagName=='text'){expd.delete(n.dataset.c);render()}return}
+ if(view=='sim'){const c=sim.at(-1);let l=n.dataset.s!=null?moves(c.id).filter(t=>t.tgt===n.dataset.s):G.sp.edges[+n.dataset.e].s===c.id&&G.sp.edges[+n.dataset.e].cls!='past'?G.sp.edges[+n.dataset.e].ts:[];if(l.length==1)simStep(l[0]);else if(l.length)toast('Several events lead there. Choose one from the list.');return}if(n.dataset.s!=null){if(M.states.has(n.dataset.s))pick(n.dataset.s);return}const g=G.sp.edges[+n.dataset.e];if(g.ts.length==1){sel={t:g.ts[0].i,tr:g.ts[0]};inspect(trHtml(g.ts[0]));paint()}else inspect(`<h2>${esc(g.s.replace(/^g:/,''))} → ${esc(g.t.replace(/^g:/,''))}</h2>`+(g.cls=='del'?g.ts.map(t=>trHtml(t)).join(''):trs(g.ts,'Transitions')))});
+$('svg').addEventListener('dblclick',e=>{const n=e.target.closest('.n[data-s]');if(n&&view!='focus'&&M.states.has(n.dataset.s)){sel={s:n.dataset.s};setView('focus')}});
+$('mini').addEventListener('click',e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform($('mini').getScreenCTM().inverse());cam.x=cv.clientWidth/2-p.x*cam.k;cam.y=cv.clientHeight/2-p.y*cam.k;autofit=false;move()});
+const ro=new ResizeObserver(()=>autofit?fit():move());ro.observe(cv);
+addEventListener('claude:export',e=>e.detail.setRows('#list',[...M.states.values()].map(s=>({State:s.id,Details:desc(s),Actions:s.acts.map(actName).join(', ')}))));
+document.addEventListener('click',e=>{const a=e.target.closest('[data-jump]');if(a){e.preventDefault();pick(a.dataset.jump)}});
+$('mach').addEventListener('change',e=>e.target.value&&show(e.target.value).catch(x=>toast(x.message)));
+/* ---------- live reload: the server rereads changed files ---------- */
+async function poll(first){try{const r=await api('machines');const was=machines.find(m=>m.key==M?.key);machines=r.list;const er=Object.entries(r.errors||{}).map(([f,x])=>f.split(/[\\/]/).pop()+': '+x).join('; ');if(er&&er!=errsShown)toast(er);errsShown=er;
+  if(first){if(r.list[0])await show(r.list[0].key);else{$('msg').textContent=er||'No state machine files were found. Open one to begin.';ask('main')}}
+  else if(r.stamp!=stamp&&M){const now=was&&r.list.find(m=>m.file==was.file);if(now&&now.key!=was.key){const cmp=A;await show(now.key,true);if(cmp){const v=view;await compare(await api('machine?key='+encodeURIComponent(cmp.key)));if(v!='diff')setView(v)}toast('Reloaded after a change on disk')}else header()}
+  stamp=r.stamp;off=false}catch(e){if(!off)toast(first?e.message:'fsmx has stopped. Start it again to continue.');off=true}}
+let off=false;poll(true).then(()=>setInterval(()=>document.hidden||poll(),1500));
+self.__t={get M(){return M},get G(){return G},get sim(){return sim},setView,pick,o,mermaid};
+self.__fsmx={show,toast,ask,poll,close:()=>$('dOpen').close(),get opening(){return opening},get key(){return M?.key}};
+}
+</script>
+</body>
+</html>
