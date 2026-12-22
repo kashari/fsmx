@@ -13,7 +13,7 @@ import path from 'node:path';
 const dir = process.argv[2];
 const CHROME = process.env.CHROME || 'google-chrome';
 if (!dir) { console.error('usage: node build/browser-test.mjs SITE_DIR'); process.exit(2) }
-const example = fs.readFileSync(path.join(dir, 'example.json'), 'utf8');
+const example = fs.readFileSync(new URL('../example.json', import.meta.url), 'utf8');
 
 // Static server with the content types GitHub Pages uses.
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json' };
@@ -77,14 +77,14 @@ try {
   await send('Page.addScriptToEvaluateOnNewDocument', { source: 'self.__csp=[];addEventListener("securitypolicyviolation",e=>__csp.push(e.violatedDirective+" "+e.blockedURI))' });
   await send('Page.navigate', { url });
 
-  await check('opens the built-in example and lays it out', async () => {
-    const ms = await until(settled);
-    const id = await run('return __t.M.id');
-    expect(id === 'EXAMPLE_ACCOUNT_OPENING', 'shown: ' + id);
+  await check('starts empty and asks for a file', async () => {
+    const ms = await until('document.getElementById("dOpen").open');
+    const n = await run('return (await fsmxStatic.then(s=>s.api("machines"))).list.length');
+    expect(n === 0, n + ' machines listed');
     return `${ms} ms after navigation`;
   });
 
-  await check('loads files like a drop, hides the example, lists versions', async () => {
+  await check('loads files like a drop, lays them out, lists versions', async () => {
     const v8 = example.replace('"version": 7', '"version": 8').replaceAll('IDENTITY_CONFIRMED', 'IDENTITY_OK');
     await run(`await self.fsmxS.add([new File([${JSON.stringify(example)}],'a.json'),new File([${JSON.stringify(v8)}],'b.json')])`);
     await until(settled + '&&!document.getElementById("mach").hidden');

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds the static site (GitHub Pages) into ./site: web/index.html, the files in web/static,
-# example.json and fsmx.wasm compiled from cmd/fsmx-wasm with TinyGo.
+# Builds the static site (GitHub Pages) into ./site: web/index.html, the files in web/static
+# and fsmx.wasm compiled from cmd/fsmx-wasm with TinyGo.
 #
 #   build/site.sh            needs tinygo 0.45 or later on PATH
 #   OUT=dir build/site.sh    build somewhere else
@@ -22,7 +22,7 @@ mkdir -p "$OUT"
 tinygo build -target=wasip1 -buildmode=c-shared -scheduler=none -gc=boehm -opt=2 -no-debug \
   -stack-size=8MB ${TAGS:+-tags=$TAGS} -o "$OUT/fsmx.wasm" ./cmd/fsmx-wasm
 
-cp web/static/*.js example.json "$OUT/"
+cp web/static/*.js "$OUT/"
 touch "$OUT/.nojekyll"
 
 # fsmx.wasm contains elk-go (EPL-2.0), Go's standard library, TinyGo's runtime and the Boehm
@@ -42,7 +42,7 @@ fsmx.wasm is built from:
 TXT
 
 # One version for every file, so a browser never mixes files from two deploys.
-V=$(cat "$OUT/fsmx.wasm" "$OUT"/*.js "$OUT/example.json" web/index.html | sha256sum | cut -c1-12)
+V=$(cat "$OUT/fsmx.wasm" "$OUT"/*.js web/index.html | sha256sum | cut -c1-12)
 sed -i "s/__V__/$V/g" "$OUT"/*.js
 
 # The page is the one the local server embeds, plus the hosted backend and a policy that

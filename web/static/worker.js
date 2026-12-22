@@ -2,12 +2,12 @@
 //
 // TinyGo built without a scheduler cannot recover() a panic: the module traps instead.
 // The worker then starts a fresh instance and replays every request that changed state
-// (example, loaded files, opened JSON, source index), so the page keeps working. Keys are
+// (loaded files, opened JSON, source index), so the page keeps working. Keys are
 // content hashes, so they are the same after a replay.
 import { instantiate } from './runtime.js?v=__V__';
 
 let module = null, call = null, lastErr = '';
-const log = { sample: null, source: null, open: new Map(), files: new Map() };
+const log = { source: null, open: new Map(), files: new Map() };
 
 async function fresh() {
   lastErr = '';
@@ -19,7 +19,6 @@ async function fresh() {
 }
 
 function replay() {
-  if (log.sample) call('POST', 'sample', log.sample);
   if (log.source) call('POST', 'source', log.source);
   for (const text of log.open.values()) call('POST', 'open', text);
   const all = [...log.files.values()];
@@ -32,13 +31,11 @@ function replay() {
 // Remember what a successful request changed, for replay.
 function remember(method, route, body) {
   if (method !== 'POST') return;
-  if (route === 'sample') log.sample = body;
-  else if (route === 'source') log.source = body;
+  if (route === 'source') log.source = body;
   else if (route === 'open') log.open.set(body, body);
   else if (route === 'load') {
     const r = JSON.parse(body);
     for (const f of r.files) log.files.set(f.path, { path: f.path, text: f.text, explicit: !!r.explicit });
-    if (r.files.length) log.sample = null;
   } else if (route === 'forget') for (const p of JSON.parse(body).paths) log.files.delete(p);
 }
 

@@ -17,19 +17,14 @@ import (
 	"fsmx/fsm"
 )
 
-// SampleFile is the file name the built-in example is parsed under; the page relies on it.
-const SampleFile = "example.json"
-
 type Store struct {
-	mu     sync.Mutex
-	src    map[string]string
-	byKey  map[string]*fsm.Machine // everything the browser may still refer to
-	order  []string
-	files  map[string]string // path -> machine key; empty when the file is not a state machine
-	errs   map[string]string
-	stamp  int
-	sample bool
-	lay    layouts
+	mu    sync.Mutex
+	src   map[string]string
+	byKey map[string]*fsm.Machine // everything the browser may still refer to
+	files map[string]string       // path -> machine key; empty when the file is not a state machine
+	errs  map[string]string
+	stamp int
+	lay   layouts
 }
 
 func New() *Store {
@@ -38,9 +33,6 @@ func New() *Store {
 
 func (s *Store) remember(m *fsm.Machine) {
 	m.Attach(s.src)
-	if s.byKey[m.Key] == nil {
-		s.order = append(s.order, m.Key)
-	}
 	s.byKey[m.Key] = m
 }
 
@@ -53,30 +45,6 @@ func (s *Store) SetSource(idx map[string]string) {
 		m.Attach(idx)
 	}
 	s.stamp++
-}
-
-// ShowSample loads the built-in example, listed until a real file is loaded.
-func (s *Store) ShowSample(data []byte) error {
-	m, err := fsm.Parse(data, SampleFile)
-	if err != nil {
-		return err
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.sample = true
-	s.remember(m)
-	s.stamp++
-	return nil
-}
-
-// HideSample stops listing the built-in example.
-func (s *Store) HideSample() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.sample {
-		s.sample = false
-		s.stamp++
-	}
 }
 
 // Load parses a file that is new or changed. A broken save keeps the last good version and
@@ -158,13 +126,6 @@ func (s *Store) list() map[string]any {
 			l = append(l, entry{m.Key, m.ID, m.Version, p})
 		}
 	}
-	if s.sample {
-		for _, k := range s.order {
-			if m := s.byKey[k]; m.File == SampleFile {
-				l = append(l, entry{m.Key, m.ID, m.Version, "Built-in example"})
-			}
-		}
-	}
 	// Newest version first within an id, so that links to a child open the latest.
 	num := func(v string) (n int) { fmt.Sscan(v, &n); return }
 	sort.Slice(l, func(i, j int) bool {
@@ -180,7 +141,7 @@ func (s *Store) list() map[string]any {
 	for p, e := range s.errs {
 		errs[p] = e
 	}
-	return map[string]any{"list": l, "stamp": s.stamp, "errors": errs, "sample": s.sample, "source": len(s.src)}
+	return map[string]any{"list": l, "stamp": s.stamp, "errors": errs, "source": len(s.src)}
 }
 
 // Handle answers one /api request: route is the part after /api/, without the query.

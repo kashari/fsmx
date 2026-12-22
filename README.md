@@ -7,7 +7,7 @@ Explore, check and explain JSON state machine configurations. One program, no in
     fsmx path/to/configs                      # a file, or a folder with several machines and versions
     fsmx -src path/to/java/src path/to/configs  # also link actions to their classes
 
-Your browser opens on http://127.0.0.1:7878. Files are reread when they change on disk. Without a path, a built-in example opens.
+Your browser opens on http://127.0.0.1:7878. Files are reread when they change on disk. Without a path, it starts empty: open a file or a folder from the page.
 
 To use it from other machines on a 192.168.x.x network, listen on this computer's address on that network:
 

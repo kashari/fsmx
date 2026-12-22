@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-`fsmx` is a single Go binary that explores, checks and explains JSON state machine configurations (states, `transitions`, `commonTransitions`, entry/exit actions). It runs a local web UI (loopback or 192.168.x.x only) plus CLI subcommands (`check`, `describe`, `path`, `diff`, `fields`, `mermaid`). It must work offline with no installation: dependencies are vendored and the UI and example config are embedded in the binary.
+`fsmx` is a single Go binary that explores, checks and explains JSON state machine configurations (states, `transitions`, `commonTransitions`, entry/exit actions). It runs a local web UI (loopback or 192.168.x.x only) plus CLI subcommands (`check`, `describe`, `path`, `diff`, `fields`, `mermaid`). It must work offline with no installation: dependencies are vendored and the UI is embedded in the binary. `example.json` is only a test fixture (Go tests, conformance, browser test); nothing is preloaded.
 
 The same UI is also published as a static GitHub Pages site ("hosted version"): the Go code is compiled to WebAssembly with TinyGo and runs in Web Workers, answering the exact same `/api` requests as the server.
 
@@ -41,13 +41,13 @@ Flags go after the subcommand (each subcommand gets its own `flag.FlagSet` in `m
 
 **Format semantics that are easy to get wrong** (from README, enforced in parse/check and tests): `transitions` use `source`; `commonTransitions` use `sourceList` and apply only to listed states; a transition with no source is an error and applies to nothing; `guard`/`guards` are read by name only; "status mismatch" compares `dossierStatus` with `ChangeDossierStatus*` actions and `productStatus` with `ChangeProductDossierStatus*`.
 
-**`main.go`** — subcommand dispatch and `serve()`. Accepts only loopback or 192.168.0.0/16 listen addresses (`local()` in `server.go`; `0.0.0.0` and hostnames other than `localhost` are refused); without paths it serves the embedded `example.json`.
+**`main.go`** — subcommand dispatch and `serve()`. Accepts only loopback or 192.168.0.0/16 listen addresses (`local()` in `server.go`; `0.0.0.0` and hostnames other than `localhost` are refused); without paths it starts empty and the page asks for a file.
 
 **`app/store.go`** — transport-independent core shared by both builds. `Store` holds every machine ever loaded in `byKey` (key = hash of file path + content, so an old version stays addressable while the browser still refers to it), the path→key map, load errors, and `stamp`, which increments on any change and is how the UI detects live reload. `Load` keeps the last good version when a save is broken. `Handle(method, route, query, body) (status, json)` answers every `/api` route: `machines`, `machine`, `open` (POST raw JSON), `paths`, `diff`, `layout` (sha256-keyed cache; `app.Layout` recovers elk-go panics). Any change to an answer's shape affects both builds.
 
 **`server.go`** — HTTP wrapper: `scan()` runs on each `GET /api/machines`, rereads only files whose mtime/size changed (walks folders for `*.json`, skipping `.git`, `node_modules`, `target`, `build`) and feeds `Store.Load`/`Forget`; `/api/{route}` delegates to `Store.Handle`. The `local()` check is applied to every request's `Host` header (with an `Origin` match) as DNS-rebinding/CSRF protection, so it must stay IP-literal based.
 
-**`cmd/fsmx-wasm`** — the browser build of `app.Store` (`//go:build wasm`). Exports `fsmx_alloc/fsmx_call/fsmx_out_ptr/fsmx_out_len` via `//go:wasmexport`; requests are `"METHOD route?query\n"+body` in linear memory. Adds browser-only POST routes: `sample`, `load` (files read by the page; hides the example), `forget`, `source` (`fsm.IndexFile` on uploaded texts), and `layout` without the Go cache (the page caches). `panic_route.go` (`-tags fsmxpanic`) exists only for the crash-recovery test.
+**`cmd/fsmx-wasm`** — the browser build of `app.Store` (`//go:build wasm`). Exports `fsmx_alloc/fsmx_call/fsmx_out_ptr/fsmx_out_len` via `//go:wasmexport`; requests are `"METHOD route?query\n"+body` in linear memory. Adds browser-only POST routes: `load` (files read by the page), `forget`, `source` (`fsm.IndexFile` on uploaded texts), and `layout` without the Go cache (the page caches). `panic_route.go` (`-tags fsmxpanic`) exists only for the crash-recovery test.
 
 TinyGo build flags in `build/site.sh` were chosen by benchmark and are load-bearing: `-scheduler=none` (no goroutines anywhere, so no asyncify; this also means **`recover()` does not work** — a panic traps the instance), `-gc=boehm` (9× faster than the default GC on large layout heaps), `-opt=2`, and `-stack-size=8MB` (the default 64 KB overflows on ~1000-state layouts; it shows up as "memory access out of bounds"). Don't add goroutines to code reachable from `cmd/fsmx-wasm`.
 

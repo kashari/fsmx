@@ -89,22 +89,14 @@ func handle(method, route string, q url.Values, body []byte) (int, []byte) {
 		if testPanic != nil {
 			testPanic()
 		}
-	case "sample":
-		if err := store.ShowSample(body); err != nil {
-			return bad(422, err)
-		}
-		return 200, []byte("{}")
 	case "load":
-		// Files read by the page, new or changed. Loading any hides the example.
+		// Files read by the page, new or changed.
 		var r struct {
 			Files    []file `json:"files"`
 			Explicit bool   `json:"explicit"`
 		}
 		if err := json.Unmarshal(body, &r); err != nil {
 			return bad(400, err)
-		}
-		if len(r.Files) > 0 {
-			store.HideSample()
 		}
 		for _, f := range r.Files {
 			store.Load(f.Path, []byte(f.Text), r.Explicit)

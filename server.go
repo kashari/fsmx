@@ -22,9 +22,6 @@ import (
 //go:embed web/index.html
 var page []byte
 
-//go:embed example.json
-var example []byte
-
 type server struct {
 	paths []string // files or folders given on the command line
 	store *app.Store

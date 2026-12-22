@@ -67,8 +67,6 @@ const init = (async () => {
   module = await modP;
   const store = new Instance(module);
   await store.ready;
-  const ex = await fetch(at('example.json'));
-  if (ex.ok) await store.send('POST', 'sample', await ex.text());
   await restore(store).catch(() => { });
   return store;
 })();

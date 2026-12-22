@@ -189,11 +189,6 @@ func serve(paths []string, addr, src string, open bool) {
 		s.store.SetSource(idx)
 		fmt.Printf("Indexed %d classes\n", len(idx))
 	}
-	if len(paths) == 0 {
-		if err := s.store.ShowSample(example); err != nil {
-			die(2, "%v", err)
-		}
-	}
 	s.scan()
 	for p, e := range s.store.Errors() {
 		fmt.Fprintf(os.Stderr, "%s: %s\n", p, e)

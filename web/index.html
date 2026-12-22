@@ -80,7 +80,7 @@ dialog textarea{width:100%;height:170px;padding:10px;font:13px var(--mono)}
 </style>
 <header>
   <button id="menu">States</button>
-  <div class="id"><h1 id="name">State machine explorer</h1><select id="mach" aria-label="Open configuration" hidden></select><div id="meta">Loading the example…</div></div>
+  <div class="id"><h1 id="name">State machine explorer</h1><select id="mach" aria-label="Open configuration" hidden></select><div id="meta">Loading…</div></div>
   <div class="seg" id="views" role="group" aria-label="View"><button data-v="focus">Focus</button><button data-v="all">Overview</button><button data-v="path">Path</button><button data-v="sim">Simulate</button><button data-v="diff">Compare</button></div>
   <div class="row"><button id="exp">Export</button><button id="fields">Fields</button><button class="main" id="open">Open JSON</button></div>
 </header>
@@ -112,7 +112,7 @@ function nexts(M,id,common=true){const s=M.states.get(id),r=new Map();for(const 
 {
 /* ---------- app state ---------- */
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let M=null,A=null,D=null,sample=false,view='focus',machines=[],stamp=-1,sim=null,errsShown='',tab='states',sel=null,hist=[],pos=-1,job=0,G=null,cam={x:0,y:0,k:1},opening='main',autofit=true;
+let M=null,A=null,D=null,view='focus',machines=[],stamp=-1,sim=null,errsShown='',tab='states',sel=null,hist=[],pos=-1,job=0,G=null,cam={x:0,y:0,k:1},opening='main',autofit=true;
 const o={depth:1,dir:'both',common:true,group:'prefix',tuck:true,labels:true,oc:false,flow:'AUTO',from:'',to:'',via:true,pi:0};let expd=new Set();
 const cv=$('cv'),HUB=8,elk={layout:g=>self.fsmxStatic?self.fsmxStatic.then(s=>s.layout(g,job)):api('layout',JSON.stringify(g))};
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch{return null}};
@@ -254,9 +254,9 @@ function pick(id,rec=true){if(!M.states.has(id))return;if(view=='sim')return set
 const onScreen=id=>{const p=G.P.get(id),c=$('cv');if(!p)return true;const x=p.x*cam.k+cam.x,y=p.y*cam.k+cam.y;return x>0&&y>0&&x+p.width*cam.k<c.clientWidth&&y+p.height*cam.k<vh()&&cam.k>.4};
 function setView(v,id){const cur=id??(sel?.s||hist[pos]);view=v;if(id&&v=='focus'){sel=null;return setView('focus'),pick(id)}if(v=='sim'&&!sim)simStart(M.init||cur);if(v=='sim'&&!sim){toast('There is no state to start from');view='focus'}for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.v==v);if(v=='focus'&&!sel?.s&&hist[pos]){sel={s:hist[pos]};inspect()}if(v=='all'||v=='path'||v=='diff'||v=='sim'){sel=null;if(M)inspect()}if(v=='path'&&!o.from){o.from=M.init||'';o.to=[...M.ends].find(e=>!M.states.get(e).fail)||''}if(v=='diff'&&A)tab='diff';else if(tab=='diff')tab='states';list();render()}
 const walk=d=>{if(hist[pos+d]!=null){pos+=d;pick(hist[pos],false)}};
-function header(){const n=[...M.states.values()].filter(s=>!s.missing).length,c=M.ts.filter(t=>t.common).length;document.title=M.id+' · fsmx';$('name').textContent=M.id;$('meta').textContent=[sample&&'Example data',M.version&&'Version '+M.version,M.deprecated&&'Deprecated',M.updated&&'Updated '+M.updated.slice(0,10),plural(n,'state'),plural(M.ts.length-c,'transition'),c&&`${c} common`].filter(Boolean).join(' · ');
+function header(){const n=[...M.states.values()].filter(s=>!s.missing).length,c=M.ts.filter(t=>t.common).length;document.title=M.id+' · fsmx';$('name').textContent=M.id;$('meta').textContent=[M.version&&'Version '+M.version,M.deprecated&&'Deprecated',M.updated&&'Updated '+M.updated.slice(0,10),plural(n,'state'),plural(M.ts.length-c,'transition'),c&&`${c} common`].filter(Boolean).join(' · ');
  const m=$('mach');m.hidden=machines.length<2;m.innerHTML=(machines.some(x=>x.key==M.key)?'':'<option value="">Opened in the browser</option>')+machines.map(x=>`<option value="${esc(x.key)}" ${x.key==M.key?'selected':''}>${esc(x.id)} v${esc(x.version)} (${esc(x.file.split(/[\\/]/).pop())})</option>`).join('')}
-function start(j,keep){const old=keep&&M?hist[pos]:null;M=hydrate(j);sample=j.file=='example.json';sim=null;header();if(old&&M.states.has(old)){hist=hist.filter(h=>M.states.has(h));pos=hist.lastIndexOf(old);sel=view=='focus'?{s:old}:null}
+function start(j,keep){const old=keep&&M?hist[pos]:null;M=hydrate(j);sim=null;header();if(old&&M.states.has(old)){hist=hist.filter(h=>M.states.has(h));pos=hist.lastIndexOf(old);sel=view=='focus'?{s:old}:null}
  else{expd=new Set();o.from=o.to='';o.pi=0;$('q').value='';tab='states';const f=M.init&&M.states.has(M.init)?M.init:[...M.states.keys()][0];hist=f?[f]:[];pos=hist.length-1;sel=f?{s:f}:null}
  inspect();if(innerWidth<=1080)$('insp').classList.remove('open');setView(view)}
 async function compare(a){const d=await api('diff?'+new URLSearchParams({a:a.key,b:M.key}));A=hydrate(a);D={top:d.top,states:d.states,ts:d.ts.map(x=>({k:x.k,t:x.n>=0?M.ts[x.n]:A.ts[x.o],o:x.k=='chg'?A.ts[x.o]:null}))};tab='diff';setView('diff')}
@@ -312,7 +312,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-jump]');if
 $('mach').addEventListener('change',e=>e.target.value&&show(e.target.value).catch(x=>toast(x.message)));
 /* ---------- live reload: the server rereads changed files ---------- */
 async function poll(first){try{const r=await api('machines');const was=machines.find(m=>m.key==M?.key);machines=r.list;const er=Object.entries(r.errors||{}).map(([f,x])=>f.split(/[\\/]/).pop()+': '+x).join('; ');if(er&&er!=errsShown)toast(er);errsShown=er;
-  if(first){if(r.list[0])await show(r.list[0].key);else{$('msg').textContent=er||'No state machine files were found. Open one to begin.';ask('main')}}
+  if(first){if(r.list[0])await show(r.list[0].key);else{$('msg').textContent=er||'No state machine is loaded. Open a file or a folder to begin.';ask('main')}}
   else if(r.stamp!=stamp&&M){const now=was&&r.list.find(m=>m.file==was.file);if(now&&now.key!=was.key){const cmp=A;await show(now.key,true);if(cmp){const v=view;await compare(await api('machine?key='+encodeURIComponent(cmp.key)));if(v!='diff')setView(v)}toast('Reloaded after a change on disk')}else header()}
   stamp=r.stamp;off=false}catch(e){if(!off)toast(first?e.message:'fsmx has stopped. Start it again to continue.');off=true}}
 let off=false;poll(true).then(()=>setInterval(()=>document.hidden||poll(),1500));
