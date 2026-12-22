@@ -76,6 +76,7 @@ Every push to `main` runs these and publishes `site/` (`.github/workflows/pages.
     server.go        local/LAN HTTP server and live reload
     cmd/fsmx-wasm    the same app.Store compiled for the browser
     web/index.html   the interface
+    web/fonts        Inter and JetBrains Mono subsets (SIL Open Font License), embedded and served
     web/static       hosted version: workers, file access, WebAssembly loader
     build/           site build, conformance and browser tests
 

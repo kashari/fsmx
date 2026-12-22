@@ -16,7 +16,7 @@ if (!dir) { console.error('usage: node build/browser-test.mjs SITE_DIR'); proces
 const example = fs.readFileSync(new URL('../example.json', import.meta.url), 'utf8');
 
 // Static server with the content types GitHub Pages uses.
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.woff2': 'font/woff2' };
 const server = http.createServer((q, r) => {
   const f = path.join(dir, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
   if (!f.startsWith(path.resolve(dir)) || !fs.existsSync(f)) { r.writeHead(404); return r.end() }

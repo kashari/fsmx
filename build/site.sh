@@ -23,6 +23,7 @@ tinygo build -target=wasip1 -buildmode=c-shared -scheduler=none -gc=boehm -opt=2
   -stack-size=8MB ${TAGS:+-tags=$TAGS} -o "$OUT/fsmx.wasm" ./cmd/fsmx-wasm
 
 cp web/static/*.js "$OUT/"
+mkdir -p "$OUT/fonts" && cp web/fonts/*.woff2 "$OUT/fonts/"
 touch "$OUT/.nojekyll"
 
 # fsmx.wasm contains elk-go (EPL-2.0), Go's standard library, TinyGo's runtime and the Boehm
@@ -31,6 +32,7 @@ L="$OUT/licenses"
 mkdir -p "$L/elk-go"
 cp vendor/github.com/d2lang/elk-go/LICENSE* vendor/github.com/d2lang/elk-go/NOTICE* "$L/elk-go/"
 cp "$(go env GOROOT)/LICENSE" "$L/go-LICENSE"
+cp web/fonts/LICENSE-*.txt "$L/"
 cp "$(tinygo env TINYGOROOT)/lib/bdwgc/LICENSE" "$L/bdwgc-LICENSE"
 cat > "$L/README.txt" <<TXT
 fsmx.wasm is built from:
@@ -39,10 +41,13 @@ fsmx.wasm is built from:
 - The Go standard library, BSD-3-Clause: go-LICENSE
 - The TinyGo runtime, BSD-3-Clause: https://github.com/tinygo-org/tinygo/blob/release/LICENSE
 - The Boehm-Demers-Weiser garbage collector, MIT-style: bdwgc-LICENSE
+
+fonts/ holds subsets of Inter and JetBrains Mono, SIL Open Font License 1.1:
+LICENSE-Inter.txt and LICENSE-JetBrainsMono.txt.
 TXT
 
 # One version for every file, so a browser never mixes files from two deploys.
-V=$(cat "$OUT/fsmx.wasm" "$OUT"/*.js web/index.html | sha256sum | cut -c1-12)
+V=$(cat "$OUT/fsmx.wasm" "$OUT"/*.js "$OUT"/fonts/* web/index.html | sha256sum | cut -c1-12)
 sed -i "s/__V__/$V/g" "$OUT"/*.js
 
 # The page is the one the local server embeds, plus the hosted backend and a policy that

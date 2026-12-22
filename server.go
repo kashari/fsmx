@@ -1,7 +1,7 @@
 package main
 
 import (
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -21,6 +21,12 @@ import (
 
 //go:embed web/index.html
 var page []byte
+
+// The interface fonts (SIL Open Font License, see web/fonts): the page looks the same on
+// every system, and graph boxes are sized for these exact glyph widths.
+//
+//go:embed web/fonts
+var fonts embed.FS
 
 type server struct {
 	paths []string // files or folders given on the command line
@@ -126,6 +132,20 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(page)
+	})
+	mux.HandleFunc("GET /fonts/{name}", func(w http.ResponseWriter, r *http.Request) {
+		b, err := fonts.ReadFile("web/fonts/" + r.PathValue("name"))
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		if strings.HasSuffix(r.PathValue("name"), ".woff2") {
+			w.Header().Set("Content-Type", "font/woff2")
+			w.Header().Set("Cache-Control", "max-age=86400")
+		} else {
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		}
+		w.Write(b)
 	})
 	// Every /api route is answered by app.Store, the same code the WebAssembly build runs.
 	mux.HandleFunc("/api/{route}", func(w http.ResponseWriter, r *http.Request) {
